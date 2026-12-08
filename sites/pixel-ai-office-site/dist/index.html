@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#253f35">
+  <title>小小辦公室 — Pixel AI Office</title>
+  <meta name="description" content="一間看得見協作的像素 AI 辦公室。六位員工、任務交接與即時活動的互動示範。">
+  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="office-ui.css">
+</head>
+<body>
+  <aside class="rail" aria-label="主要導覽">
+    <button class="nav active" id="officeNav" aria-label="主頁" title="主頁"><span class="home-nav-label">主頁</span></button>
+    <nav class="employee-rail" id="employeeRail" aria-label="員工工作台捷徑"></nav>
+    <div class="rail-bottom"><span class="avatar-you" title="你的工作室">你</span></div>
+  </aside>
+  <div class="app">
+    <header class="topbar">
+      <div class="breadcrumb">我的工作室 <span>/</span> <strong>小小辦公室</strong><span class="version">OFFICE 02</span></div>
+      <div class="top-right"><span class="demo-badge"><i></i>已連接研究成果</span><button id="themeBtn" class="icon-btn" aria-label="切換夜間配色" title="切換日夜">☾</button></div>
+    </header>
+    <main id="officeTop">
+      <section class="page-heading"><div><div class="eyebrow">A LITTLE OFFICE. A CONNECTED TEAM.</div><h1>像素 AI 辦公室<span class="heading-dot">.</span></h1><p>從市場線索到最終核對，讓每位夥伴的工作都看得見。</p></div><div class="heading-actions"><div class="refresh-action"><button class="secondary" id="officeRefreshBtn">↻ 更新保存結果</button><span id="officeRefreshStatus" role="status">讀取本機研究成果</span></div><button class="primary" data-ui-request="scanner">＋ 準備研究任務</button></div></section>
+      <div class="office-overview" aria-label="辦公室連接概覽"><div class="overview-brand"><div><strong>六位夥伴，現在的工作狀態。</strong><small>真實研究與歷史來源各自保留時間，交接缺口一眼看清。</small></div></div><div class="overview-stat"><b id="recentReportCount">03</b><span>近期研究</span></div><div class="overview-stat"><b id="historyReportCount">01</b><span>歷史圖表</span></div><div class="overview-stat"><b id="pendingRoleCount">02</b><span>等待條件</span></div><span class="research-mode">● 研究模式</span></div>
+      <section id="pipelineSummary" class="pipeline-summary" aria-label="小森與阿圖自動資料連接"></section>
+      <div class="workspace-grid">
+        <section class="office-card" aria-label="像素辦公室">
+          <div class="scene-toolbar"><div class="scene-title"><span class="live-dot"></span><strong id="sceneLabel">研究辦公室</strong><span class="floor-label">1F</span></div><div class="scene-controls"><span class="animation-label">動作示範</span><button id="pauseBtn" aria-pressed="false">Ⅱ 暫停</button><button id="speedBtn" aria-label="切換示範速度">1×</button><span class="divider"></span><time id="clock">--:--</time></div></div>
+          <div class="canvas-wrap"><canvas id="office" width="1000" height="650" aria-label="六位 AI 員工的像素辦公室，亦可使用右側員工按鈕查看詳情"></canvas><div class="scene-stamp"><span>PIXEL OFFICE</span><small>一起把事情做好。</small></div><div class="scene-hint"><span>↖</span> 點選角色或下方員工卡，查看工作與成果</div></div>
+          <div class="scene-footer"><span><i class="dot green"></i><b id="workingCount">0</b> 位示範動作中</span><span><i class="dot gold"></i><b id="waitingCount">6</b> 位角色待命</span><span class="footer-note">研究狀態與報告以員工工作台為準</span></div>
+        </section>
+        <aside class="team-card inspector-card" aria-label="選中員工工作狀態">
+          <div class="inspector-topline"><span>員工工作狀態</span><span class="small-label">SELECTED AGENT</span></div>
+          <div class="agent-detail" id="agentDetail" aria-live="polite"></div>
+        </aside>
+      </div>
+      <div id="roleAssignments" hidden></div>
+      <section class="roster-section" aria-label="六位員工"><div id="teamList" class="team-list"></div></section>
+      <section class="handoff-section" id="handoffSection"><div class="section-title"><div><span class="eyebrow">WORK TOGETHER</span><h2>每份成果，都有下一站。</h2></div><span class="connection-status pending">交接待對齊</span></div><div id="handoffLane" class="handoff-lane"></div><p class="handoff-caption" id="handoffCaption">掃描與新聞可對照；情緒、歷史圖表的標的與時點仍需對齊，風險與最終決策保留等待。</p></section>
+      <section class="workbench-section" id="workbenchSection"><div class="workbench-heading"><div><span class="eyebrow">THE WORKBENCH</span><h2>員工工作台</h2><p id="workbenchSubtitle"></p></div><span class="small-label">成果 · 來源 · 下一步</span></div><div class="workbench-tabs" id="workbenchAgentTabs" role="tablist" aria-label="員工工作台分頁"></div>
+<div role="tabpanel" id="panel-scanner" aria-labelledby="agentTab-scanner" data-workspace-panel="scanner"><section class="real-scan-section" id="realScanSection" aria-label="小森的真實掃描結果"><div class="section-title"><h2>量價異動榜 <span>小森</span></h2><span class="small-label">已保存的真實結果 · 非即時報價</span></div><div id="realScanBody" aria-live="polite"></div><details id="activeStocks" class="real-scan-section" open>
+      <summary><strong>最活躍美股 · 成交額排行</strong></summary>
+      <p role="status"></p>
+      <div role="group" aria-label="顯示排名範圍"><button type="button" class="secondary" data-active-limit="30" aria-pressed="true">最活躍 30</button> <button type="button" class="secondary" data-active-limit="50" aria-pressed="false">最活躍 50</button></div>
+      <p>成交額估算為股價乘成交股數。範圍為 Nasdaq、NYSE、NYSE American 上市普通股，排除 ETF、外匯及 OTC。用已完成小時線覆核放量、異常波幅及 RSI／MACD／DMA 動能。K 線時間以倫敦時間顯示。</p>
+      <div tabindex="0" aria-label="成交額排行表" style="overflow-x:auto">
+        <table style="width:100%;text-align:left"><thead><tr><th scope="col">排名</th><th scope="col">代號</th><th scope="col">公司</th><th scope="col">估算成交額（美元）</th><th scope="col">成交股數</th><th scope="col">同時段量比</th><th scope="col">波幅比</th><th scope="col">動能</th><th scope="col">K 線結束</th></tr></thead><tbody></tbody></table>
+      </div>
+    </details></section></div>
+<div role="tabpanel" id="panel-news" aria-labelledby="agentTab-news" data-workspace-panel="news" hidden><section class="real-scan-section news-section" id="realNewsSection" aria-label="阿聞的真實新聞核查"><div class="section-title"><h2>真實工作台 <span>阿聞</span></h2><span class="small-label">新聞催化劑 · 已保存快照</span></div><div id="newsHandoffBox" aria-live="polite"></div><div id="realNewsBody" aria-live="polite"></div></section></div>
+<div role="tabpanel" id="panel-sentiment" aria-labelledby="agentTab-sentiment" data-workspace-panel="sentiment" hidden><section class="real-scan-section sentiment-section" id="realSentimentSection" aria-label="米米的真實情緒試報"><div class="section-title"><h2>真實工作台 <span>米米</span></h2><span class="small-label">公開社群研究 · 已保存快照</span></div><div id="realSentimentBody" aria-live="polite"></div></section></div>
+<div role="tabpanel" id="panel-chart" aria-labelledby="agentTab-chart" data-workspace-panel="chart" hidden><div id="chartModuleBody"></div></div>
+<div role="tabpanel" id="panel-risk" aria-labelledby="agentTab-risk" data-workspace-panel="risk" hidden><div id="riskModuleBody"></div></div>
+<div role="tabpanel" id="panel-decision" aria-labelledby="agentTab-decision" data-workspace-panel="decision" hidden><div id="decisionModuleBody"></div></div></section>
+      <section class="research-queue-section" id="researchQueueSection"><div class="section-title"><div><span class="eyebrow">NEXT GOOD IDEA</span><h2>準備下一個研究任務</h2></div><button class="text-button" data-ui-request="scanner">＋ 準備任務</button></div><div id="researchQueue"></div></section>
+      <details class="demo-section" id="demoSection"><summary>互動示範與瀏覽器紀錄 <span>試玩角色動作，不執行真實研究</span></summary><div class="demo-toolbar"><button class="secondary" id="newTaskBtn">＋ 派發示範任務</button></div>      <section id="taskSection" class="bottom-grid">
+        <div class="tasks-card"><div class="section-title"><h2>任務看板 <span id="taskCount">0</span></h2><button id="showAllBtn" class="text-button">查看全部 ↗</button></div><div id="realTaskEntry" class="real-task-entry" hidden></div><div id="realNewsTaskEntry" class="real-task-entry" hidden></div><div id="realSentimentTaskEntry" class="real-task-entry" hidden></div><div class="task-filters" aria-label="任務篩選"><button class="selected" data-filter="all">全部任務</button><button data-filter="active">進行中</button><button data-filter="done">已完成</button></div><div id="taskList" class="task-list" aria-live="polite"></div></div>
+        <div class="activity-card" id="activitySection"><div class="section-title"><h2>辦公室動態</h2><button id="exportBtn" class="text-button" aria-label="匯出示範紀錄">匯出 ↗</button></div><div id="activityList" class="activity-list" aria-live="polite"></div></div>
+      </section>
+</details>
+      <footer class="page-footer"><span><b>✦</b> 每一個大計畫，都從一間小辦公室開始。</span><button class="text-button" id="aboutBtn">關於這個原型</button></footer>
+    </main>
+  </div>
+  <dialog id="taskDialog"><form id="taskForm"><div class="dialog-heading"><div><div class="eyebrow">LET'S MAKE SOMETHING.</div><h2>交給夥伴一個新任務</h2></div><button type="button" class="icon-btn" id="closeDialog" aria-label="關閉">×</button></div><label for="taskInput">想一起完成什麼？</label><textarea id="taskInput" required maxlength="160" rows="3" placeholder="例如：整理本週市場觀察重點"></textarea><label for="taskAssignee">交給誰負責？</label><select id="taskAssignee"></select><label for="taskPriority">優先程度</label><select id="taskPriority"><option value="normal">一般 · 按順序處理</option><option value="high">優先 · 下一個處理</option></select><div class="examples"><span>試試看</span><button type="button" data-example="整理本週市場觀察重點">市場觀察</button><button type="button" data-example="彙整 AI 產業新聞摘要">新聞摘要</button><button type="button" data-example="檢查研究報告的資料完整性">報告檢查</button></div><p class="dialog-note">此處會演示六位夥伴的任務交接與動作。輸入內容不會送往 AI 模型，也不會產生真實研究或交易。</p><button type="submit" class="primary full">派發任務 →</button></form></dialog>
+  <dialog id="aboutDialog"><div class="dialog-heading"><h2>一間可以長大的 AI 辦公室</h2><button class="icon-btn" id="closeAbout" aria-label="關閉">×</button></div><p>這是可互動的像素介面原型，角色參考現有專案的六個 Agent 分工。角色動作、對話與派發示範任務仍在瀏覽器中演示；真實工作台另外讀取小森的掃描報告、阿聞的新聞催化劑核查及米米的公開社群情緒試報。</p><p>六位員工各有來源與狀態：三份近期研究、MU 歷史圖表，以及風險與最終核對的等待條件。新保存報告可同步更新。阿聞及米米的新研究由聊天啟動；網頁沒有直接呼叫模型、持續新聞或社群監控、串流行情或下單服務。</p><p>任務與紀錄只保存在這個瀏覽器，最多保留 46 個任務與 80 條事件；不會跨裝置同步。</p><button id="resetBtn" class="secondary full">重設示範資料</button></dialog>
+  <dialog id="researchDialog" class="research-dialog"><div class="dialog-heading"><div><div class="eyebrow">A REAL TASK STARTS HERE</div><h2>準備研究任務</h2></div><button type="button" id="researchClose" class="icon-btn" aria-label="關閉研究任務">×</button></div><p class="research-dialog-intro">選擇夥伴與目標，複製任務到此聊天後執行。這一步只準備內容，不會自動呼叫資料來源或開始研究。</p><label for="researchAgent">交給誰負責？</label><select id="researchAgent"></select><label for="researchGoal">希望完成什麼？</label><textarea id="researchGoal" maxlength="400" rows="2" required></textarea><label for="researchPrompt">提交到聊天的任務內容</label><textarea id="researchPrompt" rows="8" readonly></textarea><div class="research-dialog-actions"><button id="researchSave" class="secondary">存為待送出</button><button id="researchCopy" class="primary">複製任務內容 →</button></div><p id="researchCopyStatus" role="status"></p></dialog>
+  <div id="toast" role="status"></div>
+  <script src="active-stocks-data.js"></script>
+  <script src="active-stocks.js"></script>
+  <script src="roles.js"></script>
+  <script src="scan-data.js"></script>
+  <script src="scan-bridge.js"></script>
+  <script src="news-data.js"></script>
+  <script src="news-handoff-data.js"></script>
+  <script src="news-handoff.js"></script>
+  <script src="news-bridge.js"></script>
+  <script src="sentiment-data.js"></script>
+  <script src="sentiment-bridge.js"></script>
+  <script src="team-data.js"></script>
+  <script src="app.js"></script>
+  <script src="office-ui.js"></script>
+  <script src="office-pipeline-data.js"></script>
+  <script src="chart-analysis-ui.js"></script>
+  <script src="pipeline-bridge.js"></script>
+  <script src="research-workflow-ui.js"></script><script src="research-meaningful-ui.js"></script>
+</body>
+</html>

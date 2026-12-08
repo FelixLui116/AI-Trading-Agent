@@ -1,0 +1,10 @@
+{
+  "scope": "multi_stock_simulation",
+  "status": "recorded_pending_integration",
+  "per_trade_stop_risk_equity_fraction": 0.02,
+  "daily_loss_stop_fraction_of_day_start_equity": 0.02,
+  "max_positions": 10,
+  "max_aggregate_stop_risk_equity_fraction": null,
+  "max_gross_exposure_equity_fraction": null,
+  "correlation_action": null
+}

@@ -1,0 +1,21 @@
+{
+  "tool_id": "stock-monitor-xiaosen-v1",
+  "assigned_agent": "opportunity",
+  "agent_name": "小森",
+  "software": "Stock Monitor",
+  "software_version": "5.10.0",
+  "software_source": "https://github.com/StockMonitorCH/stock-monitor/releases/tag/v5.10.0",
+  "gui_launcher": "run_stock_monitor.cmd",
+  "task_launcher": "run_xiaosen_stock_monitor.cmd",
+  "task_module": "scanner.office_pipeline",
+  "chart_task_launcher": "run_atu_chart.cmd",
+  "chart_handoff_stage": "reports/office-pipeline/scanner.json",
+  "dashboard_outbox": "reports/office-pipeline/outbox.json",
+  "hosted_data_upload": "scanner/upload_office_pipeline.mjs",
+  "policy": "scanner/policy-v1.json",
+  "tasks": ["estimated_turnover_top50_with_top30", "independent_daily_volume_price_discovery", "up_to_six_closed_hourly_reviews"],
+  "execution_authority": "none",
+  "automatic_parameter_changes": false,
+  "automatic_schedule_changes": false,
+  "hosted_site_auto_publish": false
+}

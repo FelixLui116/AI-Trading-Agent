@@ -1,0 +1,22 @@
+{
+  "version": "chart-observation-draft-v1",
+  "status": "draft_for_user_review",
+  "purpose": "historical_chart_observation_only",
+  "execution_authority": "none",
+  "changes_trade_rules": false,
+  "window_full_hours": 60,
+  "sma_fast": 20,
+  "sma_slow": 50,
+  "sma_slope_bars": 5,
+  "swing_left_bars": 2,
+  "swing_right_bars": 2,
+  "atr_period": 14,
+  "level_zone_atr_fraction": 0.1,
+  "entry_band_atr_fraction": 0.25,
+  "stop_buffer_atr_fraction": 0.5,
+  "projection_r_multiple": 2.0,
+  "max_levels_each_side": 3,
+  "include_last_hour_extremes": true,
+  "plot_ohlc": true,
+  "note": "Proposed analysis settings, not activated entry/exit rules. ATR buffers and 2R projections are illustrative. Existing MU rules and portfolio risk limits remain unchanged."
+}

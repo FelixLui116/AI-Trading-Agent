@@ -1,0 +1,37 @@
+{
+  "policy_version": "market-watchlist-v1",
+  "purpose": "observation_only_not_trade_rules",
+  "parameter_authority": "Initial scanner demonstration defaults under user delegation; frozen until explicitly revised. Not evidence of profitability.",
+  "market": "america",
+  "instrument_types": ["stock"],
+  "include_otc_in_observations": true,
+  "minimum_reported_volume": 1,
+  "discovery": {
+    "daily_relative_volume_min": 1.5,
+    "daily_abs_change_percent_min": 3.0,
+    "combine": "volume_spike OR price_up OR price_down",
+    "note": "Daily relative volume is a broad discovery proxy, not the existing 20-session same-hour volume definition. Can miss isolated hourly spikes."
+  },
+  "history_review": {
+    "max_symbols_per_run": 6,
+    "priority_exchanges": ["NASDAQ", "NYSE", "AMEX"],
+    "priority_min_price": 5,
+    "priority_min_daily_volume": 500000,
+    "hour_volume_multiple": 1.5,
+    "hour_range_baseline_bars": 20,
+    "hour_range_multiple": 2.0,
+    "note": "High-low range vs mean high-low range of previous 20 complete hourly bars, not ATR. Thresholds are observation tags only."
+  },
+  "indicators": {
+    "rsi": {"period": 14, "smoothing": "Wilder", "flat_series_value": 50},
+    "macd": {"fast_ema": 12, "slow_ema": 26, "signal_ema": 9},
+    "dma": {"fast_sma": 10, "slow_sma": 50, "signal_sma": 10},
+    "relative_volume": {"lookback_sessions": 20, "comparison": "same_session_hour_slot", "threshold": 1.5},
+    "minimum_warmup_full_hour_bars": 250,
+    "price_input": "completed_regular_session_full_hour_bar_close"
+  },
+  "data": {"maximum_bar_delivery_delay_minutes": 15},
+  "execution_authority": "none",
+  "automatic_parameter_changes": false,
+  "schedule_enabled": false
+}

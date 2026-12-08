@@ -1,0 +1,85 @@
+{
+  "rule_version": "draft-v0.3",
+  "status": "draft_not_running",
+  "execution_mode": "simulation_only",
+  "effective_at": null,
+  "agent_can_modify_rules": false,
+  "authority": {
+    "user_selected": ["US_STOCKS", "MU", "RSI", "MASD", "VOLUME", "DMA", "ONE_DAY", "USD_100000", "RISK_2_PERCENT"],
+    "remaining_parameters": "User delegated initial parameter selection; fixed proposal recorded in spec/mu-pilot.md",
+    "interpretations": ["MASD interpreted as MACD", "DMA interpreted as SMA10 minus SMA50, signal SMA10 of that difference", "One day interpreted as same regular trading session; no overnight for this pilot"]
+  },
+  "scope": {
+    "market": "US_STOCKS",
+    "symbol": "NASDAQ:MU",
+    "strategy": "hourly_momentum_volume_confirmation",
+    "directions": ["long", "short"],
+    "session_timezone": "America/New_York",
+    "regular_session_only": true,
+    "overnight": false,
+    "weekend_holding": false,
+    "monitor_minutes": 60,
+    "max_positions": 1,
+    "max_entries_per_session": 1
+  },
+  "indicators": {
+    "rsi": {"period": 14, "smoothing": "Wilder", "flat_series_value": 50},
+    "macd": {"fast_ema": 12, "slow_ema": 26, "signal_ema": 9},
+    "dma": {"fast_sma": 10, "slow_sma": 50, "signal_sma": 10},
+    "relative_volume": {"lookback_sessions": 20, "comparison": "same_session_hour_slot", "threshold": 1.5},
+    "minimum_warmup_full_hour_bars": 250,
+    "price_input": "completed_regular_session_full_hour_bar_close"
+  },
+  "entry": {
+    "long_all": ["50 <= RSI14 <= 70", "MACD > signal", "MACD_histogram > prior_histogram", "DMA > DMA_signal", "DMA > 0", "close > SMA50", "relative_volume >= 1.5"],
+    "short_all": ["30 <= RSI14 <= 50", "MACD < signal", "MACD_histogram < prior_histogram", "DMA < DMA_signal", "DMA < 0", "close < SMA50", "relative_volume >= 1.5"],
+    "trigger": "direction conditions false on previous full bar and true on current full bar; all history valid",
+    "fill": "next regular session bar open after signal available; never earlier than data receipt",
+    "last_signal_time_local": "14:30",
+    "minimum_time_to_close_minutes": 60,
+    "expiry": "cancel if immediate next bar cannot be filled or risk/data checks fail",
+    "short_gate": "verified timestamped borrow availability and borrow fee required; otherwise reject"
+  },
+  "exit": {
+    "stop_fraction_of_fill_price": 0.02,
+    "target_fraction_of_fill_price": 0.045,
+    "trailing_stop": false,
+    "indicator_exit": false,
+    "session_close_exit": true,
+    "gap_stop_fill": "bar open if beyond stop, plus adverse costs",
+    "both_stop_and_target_same_bar": "stop_first_conservative",
+    "entry_bar_policy": "next bar open entry then evaluate that bar high_low; do not use signal bar high_low",
+    "note": "OHLC replay only; intrabar execution order is assumed, not observed"
+  },
+  "risk": {
+    "initial_equity_usd": 100000,
+    "per_trade_stop_risk_equity_fraction": 0.02,
+    "risk_basis": "current_equity_at_entry_after_cost_reserve",
+    "max_open_stop_risk_equity_fraction": 0.02,
+    "max_group_stop_risk_equity_fraction": 0.02,
+    "max_gross_notional_equity_fraction": 1.0,
+    "daily_loss_stop_fraction_of_day_start_equity": 0.02,
+    "daily_loss_action": "block_new_entries; existing exits unchanged",
+    "minimum_reward_risk_after_costs": 2.0,
+    "allow_leverage": false,
+    "allow_averaging_down": false,
+    "quantity": "floor(min(risk_budget / per_share_stop_loss_including_costs, equity / per_share_notional_including_reserves)); recheck at actual fill"
+  },
+  "cost_assumptions": {
+    "commission_usd_per_share_per_side": 0.005,
+    "minimum_commission_usd_per_order": 1.0,
+    "adverse_spread_plus_slippage_fraction_per_side": 0.001,
+    "borrow_fee": "required actual timestamped input for shorts",
+    "status": "illustrative, not broker quotes; stress spread/slippage at 2x and 3x"
+  },
+  "data": {
+    "candidate_primary": "Twelve Data; capability and authorization unverified",
+    "fallback": "authorized secondary OHLCV API or timestamped user export; no unverified web quotes",
+    "maximum_bar_delivery_delay_minutes": 15,
+    "news_sentiment_authority": "reference_only; missing marked unknown",
+    "price_or_volume_missing": "block_new_entries",
+    "position_data_outage": "mark valuation stale; no invented fills; reconstruct when complete data arrives",
+    "budget": "free tier only; stop requests at quota rather than purchase automatically"
+  },
+  "activation_blockers": ["No execution engine or dashboard exists", "Historical and forward data rights and coverage unverified", "Indicator implementations and acceptance tests not run", "No scheduler configured"]
+}

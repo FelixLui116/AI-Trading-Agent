@@ -1,0 +1,11 @@
+{
+  "version": "fixed-batch-research-v1",
+  "batch_size": 10,
+  "finish_current_batch_before_replacement": true,
+  "roles": ["chart", "news", "sentiment"],
+  "sentiment_scope": "same_ten_as_chart_and_news",
+  "research_done_includes_documented_gaps": true,
+  "manager_deliverable": "ten_stock_research_gaps_and_open_questions",
+  "execution_authority": "none",
+  "changes_trade_rules": false
+}

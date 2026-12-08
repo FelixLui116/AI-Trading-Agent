@@ -1,0 +1,14 @@
+{
+  "account_id": "SIM-DEMO-001",
+  "status": "uninitialized_draft",
+  "mode": "simulation_only",
+  "base_currency": "USD",
+  "proposed_initial_cash": 100000,
+  "initial_cash_approved": true,
+  "cash": null,
+  "equity": null,
+  "positions": [],
+  "active_rule_version": null,
+  "last_applied_event_id": null,
+  "note": "User selected USD 100000 initial simulation capital. Account remains uninitialized; no active rules, deposits, orders or fills."
+}

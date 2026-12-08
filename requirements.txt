@@ -1,0 +1,2 @@
+# Windows needs IANA timezone data for zoneinfo. Already available in this workspace.
+tzdata==2026.3; sys_platform == "win32"

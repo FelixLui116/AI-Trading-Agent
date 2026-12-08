@@ -1,0 +1,36 @@
+# Credentials and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+*.log
+*.zip
+*.tar.gz
+# Third-party installations and downloaded/cache files
+tools/stock-monitor/*
+!tools/stock-monitor/LICENSE.upstream.txt
+# Runtime captures: retain only fixed historical test fixtures
+data/raw/*
+!data/raw/tradingview-market-scan-20261028.json
+!data/raw/tradingview-market-histories-20261028.json
+!data/raw/tradingview-MU-1h-20261028.json
+!data/raw/xiaosen-stock-monitor-20261123-104707/
+data/raw/xiaosen-stock-monitor-20261123-104707/*
+!data/raw/xiaosen-stock-monitor-20261123-104707/*history-MU.json
+reports/*
+!reports/xiaosen-stock-monitor-20261123-104707.json
+!reports/mimi-MU-social-20261103-160724.json
+!reports/qa/
+reports/qa/*
+!reports/qa/.gitkeep
+sites/*/dist/office-pipeline-data.js
+sites/*/dist/news-handoff-data.js
+sites/*/dist/server/
+sites/*/dist/reports/
+sites/*/dist/.openai/

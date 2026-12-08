@@ -1,0 +1,79 @@
+{
+  "rule_version": "draft-v0.2",
+  "status": "draft",
+  "execution_mode": "simulation_only",
+  "owner_approval": null,
+  "effective_at": null,
+  "agent_can_modify_rules": false,
+  "monitor_interval_minutes": 60,
+  "scope": {
+    "available_markets": [
+      "US_STOCKS",
+      "HK_STOCKS",
+      "FX"
+    ],
+    "selected_market": "US_STOCKS",
+    "selected_strategy": null,
+    "selected_holding_period": null,
+    "symbols": [],
+    "signal_bar_interval": null,
+    "allowed_directions": [
+      "long",
+      "short"
+    ],
+    "allow_overnight": true,
+    "allow_weekend_holding": true,
+    "requested_strategies": [
+      "breakout",
+      "trend_following",
+      "pullback"
+    ]
+  },
+  "entry_conditions": null,
+  "exit_conditions": null,
+  "risk_draft": {
+    "risk_per_trade_equity_fraction": 0.02,
+    "max_open_stop_risk_equity_fraction": 0.01,
+    "max_positions": 4,
+    "max_gross_notional_equity_fraction": 1.0,
+    "max_group_stop_risk_equity_fraction": 0.005,
+    "daily_loss_stop_equity_fraction": 0.01,
+    "daily_loss_action": "block_new_entries",
+    "minimum_reward_risk_after_costs": 2.0,
+    "allow_leverage": false,
+    "allow_averaging_down": false
+  },
+  "execution_assumptions": {
+    "commission_model": null,
+    "spread_model": null,
+    "slippage_model": null,
+    "fill_price_policy": null,
+    "same_bar_stop_target_policy": null,
+    "order_expiry_policy": null,
+    "account_day_timezone": null,
+    "account_day_boundary": null,
+    "max_data_age_seconds": null,
+    "missing_data_policy": "block_new_entries",
+    "existing_position_outage_policy": null,
+    "news_filter": null,
+    "sentiment_filter": null,
+    "correlation_group_definition": null
+  },
+  "activation_requirements": [
+    "explicit_owner_approval_record",
+    "complete_scope_entry_exit_and_execution_rules",
+    "validated_data_and_market_calendar",
+    "passed_acceptance_checks"
+  ],
+  "unresolved_items": [
+    "first_strategy_and_holding_period",
+    "symbols",
+    "entry_exit_rules",
+    "risk_percentage_basis",
+    "risk_limits_conflict_with_2_percent_trade_risk",
+    "short_borrow_availability_and_cost",
+    "news_sentiment_authority",
+    "fallback_sources_and_failure_policy",
+    "data_delay_and_platform"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "agent": "米米・市場情緒員",
+  "symbol": "NASDAQ:MU",
+  "mode": "public_search_single_snapshot",
+  "window_start": "2026-11-02T16:07:24+00:00",
+  "window_end": "2026-11-03T16:07:24+00:00",
+  "timezone": "Europe/London",
+  "status": "PARTIAL_COVERAGE",
+  "sentiment_distribution": null,
+  "sentiment_distribution_status": "UNKNOWN_NO_AUDITABLE_STRICT_WINDOW_DENOMINATOR",
+  "independently_verified_buzz_anomaly": null,
+  "continuous_monitoring": false,
+  "office_summary": {
+    "headline": "記憶體短缺與抄底之爭，伴隨期權投機及防衛性看多語氣。",
+    "verdict": "存在過熱言論，但不足以判定整體社群一致看多或全市場情緒過熱。",
+    "topics": [
+      {"title":"Apple 記憶體成本 → MU 定價能力","note":"社群將成本上升解讀為供應商受惠；股價必漲仍是推論。","url":"https://stocktwits.com/symbol/MU"},
+      {"title":"AI 需求與估值之爭","note":"Reddit 摘錄同時見到需求看多與成長預期質疑，多空仍有分歧。","url":"https://chartexchange.com/symbol/nasdaq-mu/trends/reddit"},
+      {"title":"約 1,800 萬美元期權價差說法","note":"成交未獨立核實；原帖承認無法確定是否抵銷其他持倉，同文轉貼算一條敘事。","url":"https://www.reddit.com/r/optionwhales/comments/1xm8sgr/micron_sold_out_2027_and_someone_paid_18m_for_mu/"}
+    ],
+    "risks": ["集中持倉、高目標價及操縱歸因是質性過熱線索，並非實際持倉或水軍證據。", "「2027 售罄」與「付訂金鎖五年供應」的產品範圍、比例與條款仍待核實。", "大額期權不等於知情資金保證上漲；跨版轉貼不能當獨立消息。"],
+    "coverage_note": "選取 7 條代表性內容，完整發文日期／時區不足；0 條完成嚴格窗口核驗。未取得可核實窗口內的 X 原帖。",
+    "sentiment_note": "UNKNOWN（資料不足），不等於中性；不計算看多／看空比例。",
+    "buzz_note": "第三方顯示注意力升高，但統計窗口不同，且缺同口徑歷史基準；未獨立確認熱度異常。"
+  },
+  "selection_method": "Seven representative qualitative records; not a census or random sample. Publisher timestamps are incomplete. Summaries paraphrase observed public content; factual claims remain attributed.",
+  "records": [
+    {"id":"M01","source":"Stocktwits","author":"IAinvestor","displayed_time":"2:01 AM","published_at":null,"url":"https://stocktwits.com/symbol/MU","summary":"將 Apple 記憶體成本說法連結至 MU 價格分歧。","strict_window_verified":false,"theme":"memory_pricing"},
+    {"id":"M02","source":"Stocktwits","author":"DDESSS","displayed_time":"1:03 PM","published_at":null,"url":"https://stocktwits.com/symbol/MU","summary":"提及考慮集中持倉及年底高目標價。","strict_window_verified":false,"time_issue":"If interpreted as Nov 3 EST, after cutoff; qualitative context only.","theme":"concentration_and_price_target"},
+    {"id":"M03","source":"Stocktwits","author":"Need_More_Memory","displayed_time":"2:39 AM","published_at":null,"url":"https://stocktwits.com/symbol/MU","summary":"以需求、合約和操縱說法捍衛看多立場。","strict_window_verified":false,"theme":"defensive_bullishness"},
+    {"id":"M04","source":"ChartExchange Reddit excerpt","author":"Spac55","displayed_time":"12 min ago","source_snapshot_time":"2026-11-02T17:38:29-05:00","published_at":null,"url":"https://www.reddit.com/r/wallstreetbets/comments/1xm9hzx/comment/19s1sawuqz6rk/","observed_at_source":"https://chartexchange.com/symbol/nasdaq-mu/trends/reddit","summary":"AI 需求支撐晶片類股的看多論點。","direct_target_comment_readable":false,"strict_window_verified":false,"theme":"ai_demand"},
+    {"id":"M05","source":"ChartExchange Reddit excerpt","author":"LlcooljaredTNJ","displayed_time":"1 hr ago","source_snapshot_time":"2026-11-02T17:38:29-05:00","published_at":null,"url":"https://www.reddit.com/r/wallstreetbets/comments/1xm9hzx/comment/19s1pg0pbjxfn/","observed_at_source":"https://chartexchange.com/symbol/nasdaq-mu/trends/reddit","summary":"對 MU 延續成長軌跡的質疑。","direct_target_comment_readable":false,"strict_window_verified":false,"theme":"growth_skepticism"},
+    {"id":"M06","source":"ChartExchange Reddit excerpt","author":"ChampionshipOdd947","displayed_time":"1 hr ago","source_snapshot_time":"2026-11-02T17:38:29-05:00","published_at":null,"url":"https://www.reddit.com/r/wallstreetbets/comments/1xlu7un/comment/19s1oxfdm12eb/","observed_at_source":"https://chartexchange.com/symbol/nasdaq-mu/trends/reddit","summary":"描述短期期權方向切換與虧損。","direct_target_comment_readable":false,"strict_window_verified":false,"theme":"options_speculation"},
+    {"id":"M07","source":"Reddit","author":"optionwhales-the","displayed_time":"1h ago","published_at":null,"url":"https://www.reddit.com/r/optionwhales/comments/1xm8sgr/micron_sold_out_2027_and_someone_paid_18m_for_mu/","crosspost_url":"https://www.reddit.com/r/DeepFuckingValue/comments/1xm8w68/micron_sold_out_2027_and_someone_paid_18m_for_mu/","dedupe_group":"optionwhales_20261102_mu_call_spread","summary":"聲稱約 1,800 萬美元看漲價差，並承認持倉背景不明。","claimed_event_time":"2026-11-02T14:07:37-05:00","event_time_is_publication_time":false,"underlying_transaction_verified":false,"strict_window_verified":false,"theme":"large_options_trade"}
+  ],
+  "external_attention_context": {
+    "source":"Sirius Investors",
+    "url":"https://www.siriusinvestors.com/stock/trending",
+    "source_displayed_update":"Nov 3, 2026, 6:28 AM ET",
+    "reported_rolling_24h_mentions":131,
+    "reported_change_percent":908,
+    "reported_rank":3,
+    "independently_reconstructed":false,
+    "same_window_as_report":false
+  },
+  "unverified_claims": [
+    {"claim":"20–25% deposits securing five-year supply","evidence_level":"search_excerpt_only","url":"https://stocktwits.com/symbol/mU","strict_window_eligible":false,"status":"UNVERIFIED"},
+    {"claim":"2027 sold out without product or quantity qualification","evidence_level":"social_post_title","status":"UNVERIFIED_SCOPE"},
+    {"claim":"large call trade proves informed bullish positioning","status":"UNSUPPORTED_INFERENCE"}
+  ],
+  "background_sources": [
+    {"url":"https://stocktwits.com/news-articles/markets/equity/aapl-stock-tumbles-overnight-on-margin-pressure-from-surging-memory-prices-mu-sndk-inch-higher/cNGQxyuR95f","published_at":"2026-11-03T03:09:00-05:00","role":"dated_news_context_not_social_sample"},
+    {"url":"https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Fiscal-Fourth-Quarter-and-Full-Year-2026-Results/","published_date":"2026-09-30","role":"official_background_outside_window"}
+  ],
+  "limitations": ["incomplete_publication_timestamps","ranked_nonrandom_feed","search_and_open_versions_differ","no_verified_X_posts","no_local_historical_buzz_baseline","no_full_feed_or_tick_data"],
+  "order_authorized": false
+}

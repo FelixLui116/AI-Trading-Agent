@@ -1,0 +1,11 @@
+{
+  "version": "turnover-top10-v1",
+  "purpose": "research_assignment_only",
+  "ranking": "estimated_turnover_descending",
+  "limit": 10,
+  "chart_and_news_share_exact_symbols": true,
+  "always_include_mu": false,
+  "news_authority": "reference_and_material_risk_notification_only",
+  "execution_authority": "none",
+  "automatic_changes": false
+}
