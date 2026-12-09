@@ -146,7 +146,25 @@ def chart_record(capture, row, result, policy, calendar, source_scan_id):
             errors = validate_snapshot(snapshot, rules)
             scan_result = OpportunityScanner().run(snapshot, rules, errors)
             data['chart_analysis'] = ChartAnalyst().run(snapshot, rules, scan_result)
+        data.update(ten_stock_entry(snapshot, row['symbol'], source_scan_id))
     return data
+
+
+def ten_stock_entry(snapshot, symbol, source_scan_id):
+    """Owner-approved MU entry conditions applied per stock; output is a candidate for 小盾, never an order."""
+    from trading_team.portfolio_risk import entry_rules_for, load_rules
+    rules = entry_rules_for(symbol, load_rules())
+    if rules is None:
+        return {'entry_check': {'status': 'WAIT', 'reasons': ['ENTRY_RULES_NOT_DEFINED_FOR_MULTI_STOCK']}}
+    errors = validate_snapshot(snapshot, rules)
+    result = ChartAnalyst().run(snapshot, rules, OpportunityScanner().run(snapshot, rules, errors))
+    out = {'entry_check': {**result, 'rule_version': rules['rule_version'], 'data_errors': errors}}
+    if result['status'] == 'CANDIDATE':
+        out['trade_candidate'] = {'symbol': symbol, 'source_scan_id': source_scan_id,
+                                  'direction': result['direction'], 'reference_price': result['reference_price'],
+                                  'signal_bar_end': snapshot['bars'][-1]['end'],
+                                  'rule_version': rules['rule_version'], 'order_authorized': False}
+    return out
 
 
 def choose_chart_batch(queue, history, cursor, policy_sha, now, expected_hour, budget=6, method_version=None):

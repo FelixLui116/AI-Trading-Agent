@@ -1,0 +1,82 @@
+{
+  "rule_version": "portfolio-risk-v2",
+  "status": "user_defined_simulation_only",
+  "execution_mode": "simulation_only",
+  "agent_can_modify_rules": false,
+  "supersedes": "portfolio-risk-v1",
+  "decided_at": "2026-12-09",
+  "decision_record": "Owner answered each item on project-thread decision cards on 2026-12-09; values below are copied, not inferred.",
+  "scope": {
+    "market": "US_STOCKS_COMMON_ONLY",
+    "batch": "fixed_turnover_top10_same_batch_only",
+    "directions": [
+      "long",
+      "short"
+    ],
+    "max_positions": 10,
+    "max_positions_per_symbol": 1,
+    "max_entries_per_session": null,
+    "max_entries_per_session_note": "Owner chose no separate daily entry cap; limited by max_positions and aggregate stop risk.",
+    "session_timezone": "America/New_York",
+    "regular_session_only": true,
+    "overnight": false,
+    "weekend_holding": false
+  },
+  "entry": {
+    "status": "mu_draft_v0.3_conditions_applied",
+    "source_rule_file": "rules/draft-v0.3.json",
+    "source_sections": [
+      "indicators",
+      "entry",
+      "data"
+    ],
+    "decided_at": "2026-12-09",
+    "note": "Owner chose to apply the MU draft-v0.3 entry conditions (indicators, long_all/short_all, trigger, signal window) unchanged to each stock in the fixed ten-stock batch. Only scope.symbol is substituted per stock."
+  },
+  "exit": {
+    "stop_fraction_of_fill_price": 0.02,
+    "target_fraction_of_fill_price": 0.045,
+    "session_close_exit": true,
+    "both_stop_and_target_same_bar": "stop_first_conservative"
+  },
+  "risk": {
+    "initial_equity_usd": 100000,
+    "per_trade_stop_risk_equity_fraction": 0.02,
+    "risk_basis": "current_equity_at_entry_after_cost_reserve",
+    "max_open_stop_risk_equity_fraction": 0.02,
+    "max_gross_notional_equity_fraction": 1.0,
+    "gross_notional_basis": "sum_of_absolute_long_and_short_notional",
+    "allow_leverage": false,
+    "daily_loss_stop_fraction_of_day_start_equity": 0.02,
+    "daily_loss_day_boundary": "America/New_York market date",
+    "daily_pnl_includes_unrealized": true,
+    "daily_loss_action": "block_new_entries; existing exits unchanged",
+    "minimum_reward_risk_after_costs": 2.0,
+    "allow_averaging_down": false,
+    "pending_orders_action": "wait",
+    "quantity": "floor(min(min(per_trade_budget, remaining_open_stop_risk) / per_share_stop_loss_including_costs, remaining_gross_capacity / per_share_notional_including_reserves)); zero shares means reject; recheck at actual fill"
+  },
+  "correlation": {
+    "action": "alert_only_no_sizing_effect",
+    "method": "pearson_daily_close_to_close_returns",
+    "lookback_common_sessions": 60,
+    "direction_adjusted": true,
+    "alert_threshold": null,
+    "alert_threshold_note": "Owner has not set a threshold; the matrix is shown without flags."
+  },
+  "cost_assumptions": {
+    "commission_usd_per_share_per_side": 0.005,
+    "minimum_commission_usd_per_order": 1.0,
+    "adverse_spread_plus_slippage_fraction_per_side": 0.001,
+    "stress_slippage_multipliers": [
+      2,
+      3
+    ],
+    "borrow_fee": "required actual timestamped input for shorts",
+    "status": "illustrative MU draft values, not broker quotes"
+  },
+  "short_gate": {
+    "requirement": "verified timestamped borrow availability, available shares and fee per share for the session; otherwise reject",
+    "maximum_borrow_evidence_age_minutes": 15
+  }
+}

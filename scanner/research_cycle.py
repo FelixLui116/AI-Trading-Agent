@@ -89,7 +89,23 @@ def manager_rows(scanner, chart, news, sentiment):
     return rows
 
 
-def build_workflow(scanner, chart, news, sentiment, previous=None, pending=None, now=None):
+def portfolio_stage(scanner, chart, news, sentiment, account=None):
+    """小盾及最終決策員：同批十股；沒有已授權進場條件時不產生候選。"""
+    from trading_team.portfolio_risk import load_rules, mark_cash_only, run_portfolio
+    batch = {'batch_id': news['batch_id'] if same_batch(news, scanner) else None,
+             'source_scan_id': scanner['scan_id'], 'research_scope_sha256': scanner['research_scope_sha256'],
+             'symbols': scanner['news_symbols'], 'as_of': scanner.get('captured_at')}
+    records = (chart or {}).get('records', {}) if same_batch(chart, scanner) else {}
+    candidates = [{**r['trade_candidate'],
+                   'batch_id': batch['batch_id'] if r['trade_candidate'].get('source_scan_id') == scanner['scan_id'] else None,
+                   'research_scope_sha256': scanner['research_scope_sha256']}
+                  for r in records.values() if r.get('trade_candidate')
+                  and r.get('review', {}).get('status') == 'REVIEWED']
+    return run_portfolio(load_rules(), batch, mark_cash_only(account, batch['as_of']),
+                         {'chart': chart, 'news': news, 'sentiment': sentiment}, candidates)
+
+
+def build_workflow(scanner, chart, news, sentiment, previous=None, pending=None, now=None, account=None):
     from scanner.office_pipeline import SCHEMA
     now = now or datetime.now(timezone.utc).isoformat()
     previous = previous or {}
@@ -100,6 +116,11 @@ def build_workflow(scanner, chart, news, sentiment, previous=None, pending=None,
     status = 'DONE_WITH_GAPS' if done and gaps else 'DONE' if done else 'IN_PROGRESS'
     cycle_id = news['batch_id'] if same_batch(news, scanner) else scanner['scan_id']
     same = previous.get('cycle_id') == cycle_id
+    portfolio = portfolio_stage(scanner, chart, news, sentiment, account)
+    rows = manager_rows(scanner, chart, news, sentiment)
+    for row in rows:
+        row['risk'] = portfolio['risk']['records'][row['symbol']]
+        row['final'] = portfolio['final']['records'][row['symbol']]
     result = {'schema': SCHEMA, 'stage': 'workflow', 'updated_at': now,
               'policy_sha256': scanner['policy_sha256'], 'source_scan_id': scanner['scan_id'],
               'research_scope_sha256': scanner['research_scope_sha256'], 'cycle_id': cycle_id,
@@ -107,8 +128,13 @@ def build_workflow(scanner, chart, news, sentiment, previous=None, pending=None,
               'status': status, 'roles': progress,
               'pending_scan': {k: pending[k] for k in ('scan_id', 'captured_at', 'quote_dates')} if pending else None,
               'manager': {'status': 'READY_WITH_GAPS' if done and gaps else 'READY' if done else 'WAITING_FOR_RESEARCH',
-                          'rows': manager_rows(scanner, chart, news, sentiment),
+                          'rows': rows,
                           'note': '十股研究摘要、缺口及待確認事項；研究已交回不等於資料合格或交易批准。'},
+              'portfolio': {'rule_version': portfolio['risk']['rule_version'],
+                            'account_status': portfolio['risk']['account_status'],
+                            'summary': portfolio['risk']['summary'],
+                            'correlation': portfolio['risk']['correlation'],
+                            'rejected_inputs': portfolio['risk']['rejected_inputs']},
               'order_authorized': False}
     if same and previous.get('completed_at'):
         result['completed_at'] = previous['completed_at']
@@ -165,7 +191,9 @@ def refresh_workflow():
     pending = p.read_stage('pending-scanner')
     if pending and pending['scan_id'] == scanner['scan_id']:
         pending = None
-    workflow = build_workflow(scanner, p.read_stage('chart'), news, social, previous, pending)
+    account_path = p.STATE / 'sim-account.json'
+    account = p.load(account_path) if account_path.exists() else None
+    workflow = build_workflow(scanner, p.read_stage('chart'), news, social, previous, pending, account=account)
     if previous.get('cycle_id') != workflow['cycle_id'] and previous.get('completed_at'):
         workflow['latest_completed'] = {k: previous[k] for k in
                                       ('cycle_id', 'completed_at', 'source_scan_id', 'symbols', 'manager')}
