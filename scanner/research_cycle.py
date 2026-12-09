@@ -91,7 +91,7 @@ def manager_rows(scanner, chart, news, sentiment):
 
 def portfolio_stage(scanner, chart, news, sentiment, account=None):
     """小盾及最終決策員：同批十股；沒有已授權進場條件時不產生候選。"""
-    from trading_team.portfolio_risk import load_rules, run_portfolio
+    from trading_team.portfolio_risk import load_rules, mark_cash_only, run_portfolio
     batch = {'batch_id': news['batch_id'] if same_batch(news, scanner) else None,
              'source_scan_id': scanner['scan_id'], 'research_scope_sha256': scanner['research_scope_sha256'],
              'symbols': scanner['news_symbols'], 'as_of': scanner.get('captured_at')}
@@ -101,7 +101,7 @@ def portfolio_stage(scanner, chart, news, sentiment, account=None):
                    'research_scope_sha256': scanner['research_scope_sha256']}
                   for r in records.values() if r.get('trade_candidate')
                   and r.get('review', {}).get('status') == 'REVIEWED']
-    return run_portfolio(load_rules(), batch, account,
+    return run_portfolio(load_rules(), batch, mark_cash_only(account, batch['as_of']),
                          {'chart': chart, 'news': news, 'sentiment': sentiment}, candidates)
 
 

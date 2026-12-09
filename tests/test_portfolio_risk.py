@@ -4,9 +4,10 @@ import unittest
 
 import json
 from pathlib import Path
+import tempfile
 
 from trading_team.portfolio_risk import (ROOT, PortfolioRiskManager, correlation_report, entry_rules_for,
-                                         load_rules, run_portfolio, validate_rules)
+                                         init_cash_account, load_rules, mark_cash_only, run_portfolio, validate_rules)
 
 AS_OF = '2026-12-09T15:00:00+00:00'
 SYMBOLS = [f'NASDAQ:T{i}' for i in range(10)]
@@ -232,6 +233,26 @@ class TenStockEntryTests(unittest.TestCase):
             self.assertFalse(out['trade_candidate']['order_authorized'])
         snapshot['symbol'] = 'NASDAQ:MU'
         self.assertIn('SYMBOL_MISMATCH', ten_stock_entry(snapshot, 'NASDAQ:AAPL', 'scan1')['entry_check']['data_errors'])
+
+
+class CashAccountTests(unittest.TestCase):
+    def test_init_cash_account_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'sim-account.json'
+            acct = init_cash_account(path, AS_OF)
+            self.assertEqual((acct['equity'], acct['cash'], acct['positions'], acct['pending_orders']),
+                             (100000, 100000, [], []))
+            with self.assertRaises(FileExistsError):
+                init_cash_account(path, AS_OF)
+
+    def test_cash_only_account_valid_for_batch_and_feeds_risk(self):
+        with tempfile.TemporaryDirectory() as folder:
+            acct = init_cash_account(Path(folder) / 'a.json', '2026-12-01T00:00:00+00:00')
+        out = run_portfolio(load_rules(), batch(), mark_cash_only(acct, AS_OF), stages())
+        self.assertEqual(out['risk']['account_status'], 'READY')
+        self.assertEqual(out['risk']['summary']['open_stop_risk_limit_usd'], 2000)
+        held = {**acct, 'positions': [{'symbol': 'X', 'direction': 'long', 'notional_usd': 1, 'stop_risk_usd': 0}]}
+        self.assertEqual(mark_cash_only(held, AS_OF)['valuation_as_of'], acct['valuation_as_of'])
 
 
 if __name__ == '__main__':

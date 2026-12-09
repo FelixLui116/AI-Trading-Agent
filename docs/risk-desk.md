@@ -31,4 +31,6 @@
 
 已知結果：以固定 2%／4.5% 加示範成本計，淨風險報酬比約 1.94，低於 2.0，所以目前所有候選都會被拒。這是使用者選定設定的直接結果，程式不會自行調整。
 
+模擬帳戶（使用者 2026-12-09 批准初始化）：執行 `python -m trading_team.portfolio_risk init-account`，在 `reports/office-pipeline/sim-account.json` 建立 USD 100,000 純現金帳戶，無持倉、無掛單；檔案已存在時不覆蓋。純現金帳戶的估值與行情時間無關，所以每批自動視為同一時點；一旦有持倉，就必須提供與行情同時點的估值。
+
 `rules/portfolio-risk-v1.json` 保留作歷史紀錄。MU 單股流程仍使用 `rules/draft-v0.3.json`。

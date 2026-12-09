@@ -320,6 +320,35 @@ class PortfolioFinalDecision:
                 'note': '模擬判斷，不是訂單；新聞及社群只作參考，不能批准或阻止交易。'}
 
 
+def new_cash_account(rules, created_at):
+    """Owner-approved (2026-12-09) cash-only simulation account; no positions, no orders."""
+    equity = rules['risk']['initial_equity_usd']
+    return {'status': 'initialized', 'mode': 'simulation_only', 'base_currency': 'USD',
+            'created_at': created_at, 'rule_version': rules['rule_version'],
+            'equity': equity, 'day_start_equity': equity, 'day_pnl': 0, 'cash': equity,
+            'positions': [], 'pending_orders': [], 'valuation_as_of': created_at,
+            'note': 'Simulation cash only. Not a broker account; no orders are placed.'}
+
+
+def mark_cash_only(account, as_of):
+    """A cash-only account's value does not depend on quotes, so it is valid at any batch time."""
+    if (account and account.get('positions') == [] and account.get('pending_orders') == []
+            and finite(account.get('cash')) and account.get('cash') == account.get('equity')
+            and account.get('day_pnl') == 0):
+        return {**account, 'valuation_as_of': as_of}
+    return account
+
+
+def init_cash_account(path, created_at):
+    path = Path(path)
+    if path.exists():
+        raise FileExistsError(f'{path} already exists; not overwritten')
+    account = new_cash_account(load_rules(), created_at)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(account, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+    return account
+
+
 def run_portfolio(rules, batch, account, stages, candidates=(), daily_closes=None):
     """複製輸入後執行小盾及最終決策員；若規則被改動即報錯。"""
     rules, account = [json.loads(json.dumps(v, allow_nan=False)) for v in (rules, account)]
@@ -330,3 +359,13 @@ def run_portfolio(rules, batch, account, stages, candidates=(), daily_closes=Non
     if digest(rules) != before:
         raise RuntimeError('Rule mutation detected')
     return {'risk': risk, 'final': final, 'order_authorized': False}
+
+
+if __name__ == '__main__':
+    import argparse
+    from datetime import datetime, timezone
+    parser = argparse.ArgumentParser(description='Initialise the cash-only simulation account (never overwrites).')
+    parser.add_argument('command', choices=['init-account'])
+    parser.add_argument('--path', default=str(ROOT / 'reports/office-pipeline/sim-account.json'))
+    args = parser.parse_args()
+    print(json.dumps(init_cash_account(args.path, datetime.now(timezone.utc).isoformat()), ensure_ascii=False))
