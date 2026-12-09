@@ -21,6 +21,7 @@
     <main id="officeTop">
       <section class="page-heading"><div><div class="eyebrow">A LITTLE OFFICE. A CONNECTED TEAM.</div><h1>像素 AI 辦公室<span class="heading-dot">.</span></h1><p>從市場線索到最終核對，讓每位夥伴的工作都看得見。</p></div><div class="heading-actions"><div class="refresh-action"><button class="secondary" id="officeRefreshBtn">↻ 更新保存結果</button><span id="officeRefreshStatus" role="status">讀取本機研究成果</span></div><button class="primary" data-ui-request="scanner">＋ 準備研究任務</button></div></section>
       <div class="office-overview" aria-label="辦公室連接概覽"><div class="overview-brand"><div><strong>六位夥伴，現在的工作狀態。</strong><small>真實研究與歷史來源各自保留時間，交接缺口一眼看清。</small></div></div><div class="overview-stat"><b id="recentReportCount">03</b><span>近期研究</span></div><div class="overview-stat"><b id="historyReportCount">01</b><span>歷史圖表</span></div><div class="overview-stat"><b id="pendingRoleCount">02</b><span>等待條件</span></div><span class="research-mode">● 研究模式</span></div>
+      <section id="scheduleStatus" class="schedule-status pending" aria-label="每日研究排程狀態" role="status"></section>
       <section id="pipelineSummary" class="pipeline-summary" aria-label="小森與阿圖自動資料連接"></section>
       <div class="workspace-grid">
         <section class="office-card" aria-label="像素辦公室">
@@ -81,6 +82,8 @@
   <script src="office-pipeline-data.js"></script>
   <script src="chart-analysis-ui.js"></script>
   <script src="pipeline-bridge.js"></script>
+  <script src="schedule-status-data.js"></script>
+  <script src="schedule-status.js"></script>
   <script src="research-workflow-ui.js"></script><script src="research-meaningful-ui.js"></script>
 </body>
 </html>

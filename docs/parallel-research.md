@@ -20,3 +20,22 @@
 
 
 實質研究內容及新增 analysis 欄位依 docs/research-content.md；狀態不取代分析。
+
+## 排程心跳與漏跑提示（2026-12-09）
+
+每日 13:30 研究必須在使用者電腦留下執行心跳，Dashboard 頂部「每日 13:30（倫敦）研究排程」才可判斷有沒有跑。心跳只記錄執行狀態，不代表研究結論或交易批准。
+
+在專案根目錄依序執行（Windows 可用 `tools\stock-monitor\worker-env\Scripts\python.exe` 代替 `python`）：
+
+```powershell
+python -m scanner.schedule_heartbeat start --trigger daily-1330      # 小森掃描前
+python -m scanner.schedule_heartbeat beat --role 小森 --status OK      # 每位角色完成後；失敗用 FAILED，有缺口用 GAP
+python -m scanner.schedule_heartbeat finish --status COMPLETED        # 全部交齊；有角色未交齊用 PARTIAL，整輪失敗用 FAILED
+python -m scanner.schedule_heartbeat check                            # 中文狀態；需要注意時結束碼為 2
+```
+
+- 紀錄：`reports/schedule/heartbeats.jsonl`（只追加，不上傳 Git）；Dashboard 讀 `dist/schedule-status-data.js`。
+- 判斷：以 Nasdaq 已核實日曆決定應跑日，休市與周末不算漏跑；缺當年日曆顯示「缺交易日曆」，不推算。
+- 13:30 後 60 分鐘仍無 `start` → **漏跑**（電腦離線、休眠或排程未觸發）。執行中 180 分鐘無心跳 → **疑似中斷**。`FAILED` → **執行失敗**。
+- Dashboard 每分鐘以瀏覽器時間重新核對，所以電腦離線期間沒有新紀錄，打開頁面時仍會顯示漏跑及近 10 日漏跑交易日。
+- 雲端排程任務若連不到電腦，應在回報直接寫「電腦離線，今日排程未執行」；電腦恢復後執行 `check` 會把該日列為漏跑。
