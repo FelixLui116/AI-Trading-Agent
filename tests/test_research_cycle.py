@@ -36,6 +36,32 @@ class ResearchCycleTests(unittest.TestCase):
                             and r['order_authorized'] is False for r in w['manager']['rows']))
         self.assertTrue(all(role['attempted']==10 and role['gaps']==10 for role in w['roles'].values()))
 
+    def test_rows_carry_portfolio_risk_and_final_without_authorization(self):
+        w=cycle.build_workflow(self.scan,self.chart,self.news,self.social)
+        self.assertEqual(w['portfolio']['rule_version'],'portfolio-risk-v2')
+        self.assertEqual(w['portfolio']['account_status'],'ACCOUNT_NOT_READY')
+        for r in w['manager']['rows']:
+            self.assertEqual(r['risk']['reasons'],['NO_TRADE_CANDIDATE'])
+            self.assertEqual(r['final']['status'],'WAIT')
+            self.assertFalse(r['final']['order_authorized'])
+
+    def test_only_current_batch_reviewed_candidates_reach_risk(self):
+        acct={'status':'initialized','mode':'simulation_only','base_currency':'USD','equity':100000,
+              'day_start_equity':100000,'day_pnl':0,'positions':[],'pending_orders':[],'valuation_as_of':self.time}
+        cand={'symbol':self.symbols[0],'source_scan_id':'scan1','direction':'long','reference_price':100.0}
+        self.chart['records'][self.symbols[0]]={'review':{'status':'REVIEWED'},'trade_candidate':cand}
+        self.chart['records'][self.symbols[1]]={'review':{'status':'REVIEWED'},
+                                                'trade_candidate':{**cand,'symbol':self.symbols[1],'source_scan_id':'old'}}
+        self.chart['records'][self.symbols[2]]={'review':{'status':'WAIT'},'trade_candidate':{**cand,'symbol':self.symbols[2]}}
+        w=cycle.build_workflow(self.scan,self.chart,self.news,self.social,account=acct)
+        rows={r['symbol']:r for r in w['manager']['rows']}
+        self.assertEqual(rows[self.symbols[0]]['risk']['reasons'],['NET_REWARD_RISK_TOO_LOW'])
+        self.assertEqual(rows[self.symbols[0]]['final']['status'],'REJECT')
+        self.assertEqual(rows[self.symbols[1]]['risk']['status'],'NO_CANDIDATE')
+        self.assertEqual(w['portfolio']['rejected_inputs'][0]['reasons'],['CROSS_BATCH_CANDIDATE'])
+        self.assertEqual(rows[self.symbols[2]]['risk']['status'],'NO_CANDIDATE')
+        self.assertTrue(all(r['final']['order_authorized'] is False for r in rows.values()))
+
     def test_unattempted_stock_cannot_finish_batch(self):
         self.social['records'][self.symbols[-1]]={'status':'PENDING'}
         w=cycle.build_workflow(self.scan,self.chart,self.news,self.social)
