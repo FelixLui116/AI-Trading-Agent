@@ -8,7 +8,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import sys
 
 from trading_team.agents import ChartAnalyst, OpportunityScanner, digest, timestamp, validate_snapshot
@@ -32,6 +32,22 @@ def write_atomic(path, data):
     temporary = path.with_suffix(path.suffix + '.tmp')
     temporary.write_text(json.dumps(data, ensure_ascii=True, allow_nan=False, indent=2), encoding='utf-8')
     temporary.replace(path)
+
+
+def capture_directory(text):
+    """Resolve a saved raw-capture directory, accepting Windows or POSIX separators.
+
+    Reports written on Windows store backslash paths; on POSIX those would be read
+    as one file name. Absolute paths and anything resolving outside data/raw are
+    still rejected.
+    """
+    relative = PureWindowsPath(text)
+    if relative.anchor or not relative.parts:
+        raise ValueError('Raw source path outside capture directory')
+    path = ROOT.joinpath(*relative.parts).resolve()
+    if not path.is_relative_to((ROOT / 'data/raw').resolve()):
+        raise ValueError('Raw source path outside capture directory')
+    return path
 
 
 def scanner_snapshot(report, report_path):
@@ -60,9 +76,7 @@ def scanner_snapshot(report, report_path):
     # Keep both full discovery lists; only turnover ranks 1-10 are assigned.
     queue_symbols = [r['symbol'] for r in active[:handoff['limit']]]
     scope_sha = digest({'configuration': handoff, 'symbols': queue_symbols})
-    raw_path = ROOT / report['raw_directory']
-    if not raw_path.resolve().is_relative_to(ROOT / 'data/raw'):
-        raise ValueError('Raw source path outside capture directory')
+    capture_directory(report['raw_directory'])
     return {'schema': SCHEMA, 'stage': 'scanner', 'updated_at': now_text(),
             'scan_id': report_path.stem, 'captured_at': report['capture_end'],
             'provider': report['provider'], 'policy_sha256': report['policy_sha256'],
@@ -264,7 +278,7 @@ def chart(only_symbols=None):
     raw_dir = ROOT / 'data/raw' / ('chart-handoff-' + started.strftime('%Y%m%d-%H%M%S-%f'))
     raw_dir.mkdir()
     # Reuse saved source captures once; their original receipt times stay intact.
-    captured_dir = ROOT / scanner['raw_directory']
+    captured_dir = capture_directory(scanner['raw_directory'])
     reused = 0
     for row in selected:
         symbol = row['symbol']

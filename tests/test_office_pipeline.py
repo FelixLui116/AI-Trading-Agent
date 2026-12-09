@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import unittest
-from scanner.office_pipeline import choose_chart_batch, scanner_snapshot
+from scanner.office_pipeline import capture_directory, choose_chart_batch, scanner_snapshot
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -24,6 +24,21 @@ class OfficePipelineTests(unittest.TestCase):
         report['coverage']['retrieval_completed'] = False
         with self.assertRaises(ValueError):
             scanner_snapshot(report,path)
+
+    def test_raw_directory_accepts_windows_or_posix_separators_only_inside_capture_area(self):
+        path = ROOT / 'reports/xiaosen-stock-monitor-20261123-104707.json'
+        report = json.loads(path.read_text())
+        for text in ('data\\raw\\xiaosen-stock-monitor-20261123-104707',
+                     'data/raw/xiaosen-stock-monitor-20261123-104707'):
+            self.assertEqual(capture_directory(text),
+                             (ROOT / 'data/raw/xiaosen-stock-monitor-20261123-104707').resolve())
+        for bad in ('data\\raw\\..\\..\\scanner', '../data/raw/x', 'data/rawx',
+                    'C:\\data\\raw\\x', '/data/raw/x', '\\\\host\\share\\data\\raw', 'data', ''):
+            with self.assertRaises(ValueError, msg=bad):
+                capture_directory(bad)
+            report['raw_directory'] = bad
+            with self.assertRaises(ValueError, msg=bad):
+                scanner_snapshot(report, path)
 
     def test_waiting_first_six_do_not_starve_next_candidates(self):
         now = datetime(2026,11,23,12,tzinfo=timezone.utc)

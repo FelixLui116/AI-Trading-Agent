@@ -387,7 +387,7 @@ def run(scan_only=False):
               'coverage': {**coverage, 'scope': 'Yahoo US positive-volume equities on NASDAQ/NYSE/AMEX; official common-stock verification',
                            'directory_symbols_not_in_quotes': missing, 'rejections': rejections},
               'counts': counts, 'active50': active, 'observations': observations,
-              'all_eligible_quotes': rows, 'raw_directory': str(raw_dir.relative_to(ROOT)),
+              'all_eligible_quotes': rows, 'raw_directory': raw_dir.relative_to(ROOT).as_posix(),
               'limitations': [
                   '分批取得，並非同一瞬間完整市場快照；報價時間逐股列出，擷取時間不等於行情時間。',
                   '此榜涵蓋來源可取得並經官方名錄核對的普通股；名錄未匹配、缺失、零成交、過期或錯誤行情不會冒充已完成覆蓋。',
