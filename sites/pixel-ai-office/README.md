@@ -100,3 +100,15 @@ python -m scanner.sync_office_news --report reports/awen-news-20261103-160400.js
 網頁每分鐘重讀本機已保存新聞摘要，也可按「更新已保存新聞結果」。重讀不搜尋新消息，不會啟動定時或持續新聞監控。暫停、加速及重設示範資料不影響真實研究。
 
 檢查：`node sites/pixel-ai-office/scripts/check-office.cjs`（從專案根目錄執行）。
+
+## 資料新舊與執行狀態標示
+
+`python -m scanner.office_pipeline sync` 發布時，`scanner/data_freshness.py` 依批次編號、範圍雜湊、來源時間及 `data/calendars/` 交易日曆，為十股每個角色產生 `data_status`。`dist/data-status-ui.js` 只讀這份判定，在十股卡片、成交額排行、小盾及最終決策員工作台顯示：
+
+- **當批資料**：綁定目前批次，行情為最近收市交易日、圖表為最新完整小時線。
+- **過期資料**：屬目前批次，但已有較新交易日、小時線或已保存下一輪掃描。
+- **歷史樣本**：不屬目前批次（上一輪研究、舊 MU 示範、未綁定批次的排行）。
+- **無法判定新舊**：交易日曆未涵蓋等情況，不作猜測。
+- 執行狀態：未開始、進行中、完成、失敗（讀取 `reports/office-pipeline/*-last-attempt.json`，已完成結果保留）、等待資料。
+
+判定時間會顯示在頁面；標示不改變研究結論，亦不代表交易批准。測試：`tests/test_data_freshness.py`、`tests/test_data_status_ui.py`。
