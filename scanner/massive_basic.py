@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from trading_team.agents import finite
 from trading_team.alpaca_history import aggregate
-from trading_team.tradingview import ROOT, load, session_for
+from trading_team.tradingview import ROOT, calendar_for, load, session_for
 from .sync_active_stocks import build, publish
 
 HOST = 'api.massive.com'
@@ -110,9 +110,8 @@ def main():
     if not key:
         parser.exit(2, 'Set MASSIVE_API_KEY in the local runtime environment.\n')
     now = datetime.now(timezone.utc)
-    year = now.astimezone(ZoneInfo('America/New_York')).year
     try:
-        calendar = load(ROOT / f'data/calendars/nasdaq-{year}.json')
+        calendar = calendar_for(now)
         day = previous_session(now, calendar)
         client = BasicClient(key)
         destination = ROOT / 'data/raw'

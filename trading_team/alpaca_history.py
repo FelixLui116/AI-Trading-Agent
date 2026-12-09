@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 from .agents import finite, timestamp
-from .tradingview import ROOT, load, normalize_capture, session_for
+from .tradingview import ROOT, calendar_for, calendar_years, load, normalize_capture, session_for
 
 
 def aggregate(rows, calendar, cutoff):
@@ -53,7 +53,7 @@ def fetch_capture(calendar):
         raise ValueError('Set APCA_API_KEY_ID and APCA_API_SECRET_KEY in the runtime environment')
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(minutes=16)
-    start = max(cutoff - timedelta(days=90), datetime(calendar['year'], 1, 2, tzinfo=timezone.utc))
+    start = max(cutoff - timedelta(days=90), datetime(min(calendar_years(calendar)), 1, 2, tzinfo=timezone.utc))
     query = dict(timeframe='30Min', start=start.isoformat(), end=cutoff.isoformat(),
                  feed='sip', adjustment='split', limit=10000)
     rows, tokens = [], set()
@@ -86,7 +86,7 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     try:
-        calendar = load(ROOT / 'data/calendars/nasdaq-2026.json')
+        calendar = calendar_for(datetime.now(timezone.utc))
         capture = fetch_capture(calendar)
         snapshot, summary = normalize_capture(capture, calendar)
         if not snapshot['complete_history_verified'] or len(snapshot['bars']) < 251:

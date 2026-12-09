@@ -22,7 +22,7 @@ from scanner.nasdaq_active import read_listing
 from trading_team.agents import digest, finite, timestamp
 from trading_team.alpaca_history import aggregate
 from trading_team.market_scanner import confirm_history, select_history_symbols, validate_policy
-from trading_team.tradingview import ROOT, load, session_for
+from trading_team.tradingview import ROOT, calendar_for, load, session_for
 
 INSTALL = ROOT / 'tools/stock-monitor/v5.10.0/stock_monitor'
 PROVIDER = 'Stock Monitor / Yahoo Finance'
@@ -312,7 +312,7 @@ def run(scan_only=False):
     validate_policy(policy)
     before = digest(policy)
     rule_hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT / 'rules').glob('*.json')}
-    calendar = load(ROOT / f'data/calendars/nasdaq-{start.year}.json')
+    calendar = calendar_for(start)
     raw_dir = ROOT / 'data/raw' / run_id
     raw_dir.mkdir()
     cache_dir = ROOT / 'tools/stock-monitor/market-cache'
