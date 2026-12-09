@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import unittest
-from scanner.office_pipeline import choose_chart_batch, scanner_snapshot
+from scanner.office_pipeline import choose_chart_batch, scanner_snapshot, structure_counts
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -42,5 +42,27 @@ class OfficePipelineTests(unittest.TestCase):
                        'review':{'status':'REVIEWED','latest_complete_bar_end':now.isoformat()}}}
         self.assertEqual(choose_chart_batch(rows,history,0,'fixed',now,now)[0],[])
         self.assertEqual(len(choose_chart_batch(rows,history,0,'fixed',now,now+timedelta(hours=1))[0]),1)
+
+    def test_newer_complete_hour_is_not_marked_stale_but_older_is(self):
+        def stage(bar_end):
+            return {'expected_bar_end':'2026-12-09T15:30:00+00:00','queue_total':1,
+                    'records':{'MU':{'analysis_draft':{'status':'AVAILABLE','bar_end':bar_end}}}}
+        newer = structure_counts(stage('2026-12-09T16:30:00+00:00'))
+        self.assertEqual(newer['records']['MU']['analysis_draft']['status'],'AVAILABLE')
+        self.assertEqual(newer['analysis_counts']['structure_available'],1)
+        older = structure_counts(stage('2026-12-08T20:30:00+00:00'))
+        self.assertEqual(older['records']['MU']['analysis_draft']['status'],'STALE')
+
+    def test_old_missing_hour_outside_window_keeps_local_structure_but_full_review_waits(self):
+        from scanner.research_readout import build_readout
+        chart = {'review':{'status':'WAIT','reasons':['HISTORY_COMPLETENESS_UNVERIFIED']},
+                 'quality':{'missing_expected_starts':['2026-11-05T17:30:00+00:00'],'missing_expected_bar_count':1},
+                 'analysis_draft':{'status':'AVAILABLE','trend':'UP','reference_close':100,
+                                   'supports':[{'price':95}],'resistances':[{'price':105}]}}
+        out = build_readout({'close':101,'change':1,'daily_relative_volume_proxy':1.2}, chart, {}, {})
+        self.assertEqual(out['data']['support'],95)
+        self.assertEqual(out['data']['resistance'],105)
+        self.assertTrue(any('2026-11-05T17:30' in v and 'RSI' in v for v in out['limitations']))
+        self.assertFalse(any('不能建立60根局部結構' in v for v in out['limitations']))
 
 if __name__=='__main__':unittest.main()

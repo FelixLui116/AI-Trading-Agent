@@ -179,8 +179,21 @@ def history_capture(yf, row, raw_dir, run_id, calendar):
                                                   auto_adjust=False, prepost=False, timeout=20)
     if frame is None or frame.empty or frame.index.tz is None:
         raise ValueError('No timezone-aware hourly OHLCV')
+    split_handling = None
     if 'Stock Splits' in frame and any(float(v) != 0 for v in frame['Stock Splits']):
-        raise ValueError('Split in unadjusted history requires explicit adjustment review')
+        # No adjustment formula is chosen: keep only bars from the last split
+        # session onward, so every retained bar shares one price basis.
+        events = [(index, float(v)) for index, v in frame['Stock Splits'].items() if float(v) != 0]
+        last_split = events[-1][0]
+        zone = ZoneInfo(calendar['timezone'])
+        split_day = last_split.tz_convert(zone).date()
+        frame = frame[[index.tz_convert(zone).date() >= split_day for index in frame.index]]
+        if frame.empty:
+            raise ValueError('No hourly bars after split')
+        split_handling = {'method': 'POST_SPLIT_WINDOW_ONLY_NO_ADJUSTMENT_APPLIED',
+                          'split_events': [{'bar_start': index.isoformat(), 'ratio': ratio} for index, ratio in events],
+                          'retained_from_session': split_day.isoformat(),
+                          'note': 'Bars before the last split session were excluded, not adjusted.'}
     bars = []
     for index, values in frame.iterrows():
         values = {short: float(values[full]) for short, full in
@@ -194,6 +207,8 @@ def history_capture(yf, row, raw_dir, run_id, calendar):
                'response': {'success': True, 'symbol': row['symbol'], 'interval': '1h',
                             'format': 'rows', 'count': len(bars), 'bars': bars,
                             'notice': 'Unadjusted Yahoo OHLCV via installed Stock Monitor yfinance module; historical observation only.'}}
+    if split_handling:
+        capture['split_handling'] = split_handling
     save(raw_dir / f"{run_id}-history-{row['yahoo_symbol']}.json", capture)
     return capture
 

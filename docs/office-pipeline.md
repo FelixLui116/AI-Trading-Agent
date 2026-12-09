@@ -34,7 +34,7 @@ python -m scanner.news_handoff --progress <batch_id> --report reports/<實際報
 
 ## 米米證據
 
-米米跟同一批全部十股，先批次查公開 Stocktwits／Reddit，避免重複全文。新股票查近 24 小時，同股可引用先前已核實來源，保留原查閱時間。無法取得來源、精確時區或足夠樣本時列 GAP；不能報情緒比例或熱度改變。第一階段整體 sentiment 固定 UNKNOWN、buzz_change=null，僅交付質性觀察與缺口，不新增交易條件。
+米米跟同一批全部十股，先以 `python -B -m scanner.social_sources collect` 程式蒐集公開來源（Stocktwits、Bluesky、Mastodon、Reddit；另取 Google News／Yahoo Finance RSS 媒體標題作背景，不計入社群樣本），每來源獨立記錄狀態；403 不重試不繞過，429 依 Retry-After 有上限退避，30 分鐘快取。2026-12-09 實測 Reddit 對未登入程式回 403，Stocktwits 短時間連續請求會被 Cloudflare 暫拒，故每次間隔 8 秒。新股票查近 24 小時，同股可引用先前已核實來源，保留原查閱時間。無法取得來源、精確時區或足夠樣本時列 GAP；不能報情緒比例或熱度改變。第一階段整體 sentiment 固定 UNKNOWN、buzz_change=null，僅交付質性觀察與缺口，不新增交易條件。
 
 保存唯一 reports/*.md 及 sentiment-coverage-v1 JSON：batch_id、source_scan_id、records 恰含本批十股。每股包含 news 證據的 status、checked_at、risk_note、sources，以及 window_start、window_end（時區），sample_count、verified_sample_count、sentiment=UNKNOWN、buzz_change=null、evidence 陣列。
 

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scanner.stock_monitor_worker import classify_quotes, expected_dates, flag_observations, recheck_gaps, review, scan_quotes
+from scanner.stock_monitor_worker import history_capture, classify_quotes, expected_dates, flag_observations, recheck_gaps, review, scan_quotes
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -109,6 +109,26 @@ class StockMonitorTests(unittest.TestCase):
         self.assertEqual(len(result['source_gap_checks']), 2)
         self.assertTrue(all(c['recovered_hours'] == 0 for c in result['source_gap_checks']))
         self.assertEqual(result['unrecovered_starts'], ['2026-11-05T17:30:00+00:00'])
+
+    def test_split_keeps_only_post_split_sessions_without_adjusting_prices(self):
+        import pandas as pd
+        index = pd.DatetimeIndex(['2026-11-19 14:30', '2026-11-19 15:30', '2026-11-20 14:30', '2026-11-20 15:30'], tz='UTC')
+        frame = pd.DataFrame({'Open': [800, 801, 100, 101], 'High': [810, 811, 102, 103], 'Low': [790, 791, 99, 100],
+                              'Close': [805, 806, 101, 102], 'Volume': [10, 11, 80, 81],
+                              'Stock Splits': [0, 0, 8.0, 0]}, index=index)
+        class Source:
+            class Ticker:
+                def __init__(self, symbol):
+                    pass
+                def history(self, **kwargs):
+                    return frame
+        with tempfile.TemporaryDirectory(dir=ROOT / 'reports/qa') as directory:
+            capture = history_capture(Source, {'symbol': 'NASDAQ:SNDK', 'yahoo_symbol': 'SNDK'},
+                                      Path(directory), 'split-test', self.calendar)
+        bars = capture['response']['bars']
+        self.assertEqual([b['c'] for b in bars], [101, 102])
+        self.assertEqual(capture['split_handling']['retained_from_session'], '2026-11-20')
+        self.assertEqual(capture['split_handling']['method'], 'POST_SPLIT_WINDOW_ONLY_NO_ADJUSTMENT_APPLIED')
 
 
 if __name__ == '__main__':

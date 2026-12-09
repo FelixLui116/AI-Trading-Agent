@@ -20,13 +20,14 @@ Python 一律用：`tools\stock-monitor\worker-env\Scripts\python.exe -B`
 - 存 `reports\awen-news-<batch_id>-<UTC時間>.md` 及同名 `.json`（schema news-coverage-v1、batch_id、source_scan_id、records 恰含 10 隻）。
 - 保存：`python -B -m scanner.news_handoff --progress <batch_id> --report reports\<md> --coverage reports\<json>`。只有 10 隻全部 CHECKED 才可用 `--complete`。
 
-## 2. 米米（Stocktwits 公開 API）
+## 2. 米米（多個免費公開來源，程式蒐集）
 
-- 只用公開端點 `https://api.stocktwits.com/api/2/streams/symbol/<TICKER>.json`（WebFetch）；遇限流（HTTP 429）停止該股並記為 GAP，不重試轟炸。
-- 去除重複轉載；每則 evidence：唯一 id、HTTPS url、作者、published_at、strict_window_verified（布林）。
-- record 依 sentiment-coverage-v1：sample_count＝去重後 evidence 數，verified_sample_count＝窗口內已核時間數，window_start／window_end／checked_at，sentiment 必須為 "UNKNOWN"，buzz_change 必須為 null；另加 analysis：summary（實際話題）、interpretation（分歧、敘事風險，標明推論）、sources。
+1. 蒐集：`python -B -m scanner.social_sources collect`（若已交回但需重跑同批，加 `--rerun-active`）。程式會向 Stocktwits、Bluesky、Mastodon、Reddit、Google News RSS、Yahoo Finance RSS 各自取資料；被拒（403）不重試、不繞過，限流依 Retry-After 有上限退避，30 分鐘內重用快取。輸出 `reports\mimi-sources-*.json`。
+2. 產生覆蓋檔：`python -B -m scanner.social_sources coverage --collection reports\<mimi-sources json>` → `reports\mimi-social-*.json`（證據已去重、每帖有來源、原帖時間、取得時間；sentiment 固定 UNKNOWN；各來源狀態寫入 source_status）。
+3. 閱讀覆蓋檔中每股 evidence 及 media_context（媒體標題不計入社群樣本），為每股加 `analysis`：summary（實際話題）、interpretation（以「觀察：」「推論：」分開，指出分歧與敘事風險）、sources（取自 evidence／media_context 的 HTTPS 網址）。只可寫證據中確實出現的內容。不得改動 evidence、計數、status 或 source_status。
+4. 寫同名 `.md`（每股：來源狀態、話題、解讀、證據連結），然後：`python -B -m scanner.research_cycle save-social --coverage reports\<json> --report reports\<md>`。
+- 某來源失敗時照用其他來源；全部失敗才記為 GAP，並寫明各來源狀態，不寫「沒有可分析的內容」了事。
 - 樣本不足時直說，不產生情緒分數、熱度倍數或群眾共識。
-- 存 `reports\mimi-social-<batch_id>-<UTC時間>.md` 及 `.json`，然後：`python -B -m scanner.research_cycle save-social --coverage reports\<json> --report reports\<md>`。
 
 ## 3. 收尾
 

@@ -57,7 +57,7 @@ def manager_rows(scanner, chart, news, sentiment):
         gaps = []
         if c.get('review', {}).get('status') != 'REVIEWED':
             gaps.append('完整圖表指標未通過；缺線或暖機條件另列')
-        local_available = draft.get('status') == 'AVAILABLE'
+        local_available = draft.get('status') in ('AVAILABLE', 'STALE')
         if not local_available:
             gaps.append('局部結構仍待資料')
         if n.get('status') != 'CHECKED':

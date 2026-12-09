@@ -18,7 +18,9 @@ $Allowed = @(
     'WebSearch', 'WebFetch', 'Read',
     'Write(reports/**)',
     "Bash($Py -B -m scanner.news_handoff:*)",
-    "Bash($Py -B -m scanner.research_cycle:*)"
+    "Bash($Py -B -m scanner.research_cycle:*)",
+    "Bash($Py -B -m scanner.social_sources:*)",
+    'Edit(reports/**)'
 ) -join ','
 $Prompt = Get-Content -Raw -Encoding utf8 (Join-Path $Root 'scripts\awen-mimi-prompt.md')
 

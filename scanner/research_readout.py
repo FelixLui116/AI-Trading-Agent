@@ -21,7 +21,7 @@ def links(sources):
 
 def build_readout(quote, chart, news, social):
     draft = chart.get('analysis_draft', {})
-    local = draft.get('status') == 'AVAILABLE'
+    local = draft.get('status') in ('AVAILABLE', 'STALE')
     price, change, ratio = [number(quote.get(k)) for k in ('close', 'change', 'daily_relative_volume_proxy')]
     facts = []
     if price is not None:
@@ -53,11 +53,26 @@ def build_readout(quote, chart, news, social):
     limitations = []
     missing = quality.get('missing_expected_starts', [])
     if missing:
-        limitations.append(f"歷史缺 {quality.get('missing_expected_bar_count', len(missing))} 根小時線（首個 {missing[0]}）；完整 RSI／MACD／DMA 未獲驗證。")
+        rechecked = '、'.join(dict.fromkeys(c.get('interval') for c in chart.get('review', {}).get('source_gap_checks', []) if c.get('interval')))
+        tried = f"已向原來源以 {rechecked} 重查仍缺；" if rechecked else ''
+        limitations.append(f"歷史缺 {quality.get('missing_expected_bar_count', len(missing))} 根小時線（首個 {missing[0]}）；{tried}完整 RSI／MACD／DMA 未獲驗證，局部60根結構不受影響。")
+    if 'INSUFFICIENT_WARMUP' in chart.get('review', {}).get('reasons', []):
+        limitations.append(f"可用完整小時線 {quality.get('usable_bar_count', '未確認數量')} 根，未達完整指標暖機要求；RSI／MACD／DMA 保持等待。")
+    if draft.get('status') == 'STALE':
+        limitations.append(f"局部結構截至 {draft.get('bar_end')}，不是最新應有完整小時；支撐壓力只作歷史參考，須以新資料重建。")
+    if chart.get('split_handling'):
+        limitations.append(f"{chart['split_handling'].get('retained_from_session')} 有拆股事件；只用該日起的小時線，沒有自行套用復權公式。")
     if not local:
-        available = draft.get('available_bars', quality.get('usable_bar_count'))
-        limitations.append(f"僅有 {available if available is not None else '未確認數量的'} 根可用完整小時線，不能建立60根局部結構。")
-    elif chart.get('review', {}).get('status') != 'REVIEWED' and not missing:
+        reasons = draft.get('reasons') or []
+        detail = chart.get('review', {}).get('detail')
+        if 'GAP_IN_LOCAL_STRUCTURE_WINDOW' in reasons:
+            limitations.append('最近60根完整小時線之內有缺線，暫不能建立局部結構。')
+        elif detail:
+            limitations.append(f"行情來源未能提供可用小時線（{detail}），不能建立局部結構。")
+        else:
+            available = draft.get('available_bars', quality.get('usable_bar_count'))
+            limitations.append(f"僅有 {available if available is not None else '未確認數量的'} 根可用完整小時線，不能建立60根局部結構。")
+    elif chart.get('review', {}).get('status') != 'REVIEWED' and not missing and 'INSUFFICIENT_WARMUP' not in chart.get('review', {}).get('reasons', []):
         limitations.append('局部價格結構可描述，但完整指標資料尚未驗證。')
     ca = chart.get('research_analysis') or {}
     if ca.get('summary') and ca.get('interpretation'):
@@ -69,7 +84,9 @@ def build_readout(quote, chart, news, social):
     sa = social.get('analysis') or {}
     evidence = social.get('evidence', [])
     summaries = list(dict.fromkeys(e.get('summary') for e in evidence if e.get('summary')))
-    social_summary = sa.get('summary') or '；'.join(summaries[:2]) or '本輪未取得可歸屬這隻股票的原帖內容。'
+    summaries = summaries or list(dict.fromkeys(e.get('excerpt') for e in evidence if e.get('excerpt')))
+    social_summary = sa.get('summary') or '；'.join(summaries[:2]) or (
+        '本輪未取得可歸屬這隻股票的原帖內容。' + (f"來源狀態：{social['source_status_line']}" if social.get('source_status_line') else ''))
     social_interpretation = sa.get('interpretation') or ('這些只是個別作者的說法；不能判斷市場整體偏多或偏空。' if summaries else '沒有可用內容，不判定零討論或市場冷淡。')
     if not social.get('verified_sample_count'):
         social_interpretation += ' 原帖時間未核實，不能判斷是否屬本輪新增熱度。'
@@ -91,7 +108,11 @@ def build_readout(quote, chart, news, social):
             'social': {'summary': social_summary, 'interpretation': social_interpretation,
                        'sample_count': social.get('sample_count', 0), 'verified_samples': social.get('verified_sample_count', 0),
                        'sources': links(sa.get('sources') or evidence or social.get('sources')),
-                       'checked_at': social.get('checked_at')},
+                       'checked_at': social.get('checked_at'),
+                       'source_status': social.get('source_status_line'),
+                       'media': [{'title': h.get('excerpt'), 'url': h['url'], 'source': h.get('author'),
+                                  'published_at': h.get('published_at')}
+                                 for h in (social.get('media_context') or []) if links([{'url': h.get('url')}])][:3]},
             'limitations': limitations,
             'next_watch': news_readout['next_watch'], 'order_authorized': False}
 

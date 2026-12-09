@@ -136,6 +136,8 @@ def chart_record(capture, row, result, policy, calendar, source_scan_id):
             'metrics': result.get('metrics'), 'chart_analysis': {'status': 'WAIT', 'reasons': result.get('reasons', [])},
             'order_authorized': False}
     data['analysis_draft'] = analyze_structure(snapshot, load(METHOD))
+    if capture.get('split_handling'):
+        data['split_handling'] = capture['split_handling']
     # Existing entry/exit rules are scoped to MU. Other stocks get observation
     # metrics/structure only, never borrowed MU trade levels or new trade rules.
     if result['status'] == 'REVIEWED':
@@ -179,7 +181,8 @@ def choose_chart_batch(queue, history, cursor, policy_sha, now, expected_hour, b
             draft = prior.get('analysis_draft', {})
             needs_structure = method_version is not None and (
                 draft.get('version') != method_version or
-                draft.get('status') in ('AVAILABLE','STALE') and draft.get('bar_end') != expected_hour.isoformat())
+                draft.get('status') in ('AVAILABLE','STALE') and draft.get('bar_end')
+                and timestamp(draft['bar_end']) < expected_hour)
             if needs_structure:
                 selected.append(row)
                 continue
@@ -225,10 +228,15 @@ def enrich_existing(scanner, records, calendar):
 
 
 def structure_counts(stage):
+    expected = timestamp(stage['expected_bar_end'])
     for record in stage['records'].values():
         draft = record.get('analysis_draft',{})
-        if draft.get('status') == 'AVAILABLE' and draft.get('bar_end') != stage['expected_bar_end']:
+        # Only an older window is stale. A capture may legitimately contain a
+        # completed hour newer than the 15-minute-delayed expectation.
+        if draft.get('status') == 'AVAILABLE' and timestamp(draft['bar_end']) < expected:
             draft['status'] = 'STALE'
+        elif draft.get('status') == 'STALE' and draft.get('bar_end') and timestamp(draft['bar_end']) >= expected:
+            draft['status'] = 'AVAILABLE'
     available = sum(r.get('analysis_draft',{}).get('status') == 'AVAILABLE' for r in stage['records'].values())
     stage['analysis_counts'] = {'structure_available':available,
                                'structure_waiting':len(stage['records'])-available,
