@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 
 from trading_team.agents import ChartAnalyst, OpportunityScanner, digest, timestamp, validate_snapshot
-from trading_team.tradingview import ROOT, load, normalize_capture
+from trading_team.tradingview import ROOT, calendar_for, load, normalize_capture
 from trading_team.chart_structure import analyze_structure
 from scanner import stock_monitor_worker as source
 
@@ -241,7 +241,7 @@ def structures():
     scanner, stage = read_stage('scanner'), read_stage('chart')
     if not scanner or not stage or stage['source_scan_id'] != scanner['scan_id']:
         raise ValueError('Matching scanner/chart handoff required for structure analysis')
-    calendar = load(ROOT / f'data/calendars/nasdaq-{datetime.now(timezone.utc).year}.json')
+    calendar = calendar_for(datetime.now(timezone.utc))
     enrich_existing(scanner,stage['records'],calendar)
     structure_counts(stage)
     stage['updated_at'] = now_text()
@@ -257,7 +257,7 @@ def chart(only_symbols=None):
     policy = load(ROOT / 'scanner/policy-v1.json')
     if scanner['policy_sha256'] != digest(policy):
         raise ValueError('Policy changed since scanner handoff')
-    calendar = load(ROOT / f'data/calendars/nasdaq-{datetime.now(timezone.utc).year}.json')
+    calendar = calendar_for(datetime.now(timezone.utc))
     started = datetime.now(timezone.utc)
     _, expected_hour = source.expected_dates(started - timedelta(minutes=15), calendar)
     previous = read_stage('chart') or {}
@@ -362,7 +362,7 @@ def chart_cycle():
     scanner, previous = read_stage('scanner'), read_stage('chart') or {}
     if not scanner:
         raise ValueError('No active scanner batch')
-    calendar = load(ROOT / f'data/calendars/nasdaq-{datetime.now(timezone.utc).year}.json')
+    calendar = calendar_for(datetime.now(timezone.utc))
     started = datetime.now(timezone.utc)
     _, expected = source.expected_dates(started-timedelta(minutes=15), calendar)
     history = previous.get('records', {})

@@ -20,8 +20,59 @@ def load(path):
     return json.loads(Path(path).read_text(encoding='utf-8-sig'))
 
 
+CALENDAR_DIR = ROOT / 'data' / 'calendars'
+CALENDAR_SHAPE = ('schema', 'exchange', 'timezone', 'regular_open', 'regular_close')
+
+
+def calendar_years(calendar):
+    return calendar.get('years', [calendar['year']])
+
+
+def merge_calendars(calendars):
+    """Combine saved single-year calendars; each year keeps its own verified dates."""
+    calendars = sorted(calendars, key=lambda c: c['year'])
+    if not calendars:
+        raise ValueError('No verified calendar supplied')
+    base = calendars[-1]
+    for item in calendars:
+        if any(item[k] != base[k] for k in CALENDAR_SHAPE):
+            raise ValueError(f'Calendar {item["year"]} has a different exchange, timezone or session definition')
+    years = [c['year'] for c in calendars]
+    if len(set(years)) != len(years):
+        raise ValueError('Duplicate calendar year')
+    merged = {k: base[k] for k in CALENDAR_SHAPE}
+    merged.update(year=base['year'], years=years,
+                  closed_dates=[d for c in calendars for d in c['closed_dates']],
+                  early_closes={k: v for c in calendars for k, v in c['early_closes'].items()},
+                  sources=list(dict.fromkeys(s for c in calendars for s in c['sources'])),
+                  components=[{k: c[k] for k in ('year', 'verified_on', 'sources', 'limitation',
+                                                   'source_status', 'nasdaq_official_verified') if k in c}
+                              for c in calendars])
+    return merged
+
+
+def calendar_for(moment, directory=CALENDAR_DIR):
+    """Calendar for the New York trading year of ``moment`` plus the prior year when saved.
+
+    The prior year lets early-January runs look back to the last December session.
+    A missing current-year file is an error: years are never inferred.
+    """
+    year = moment.astimezone(ZoneInfo('America/New_York')).year
+    current = Path(directory) / f'nasdaq-{year}.json'
+    if not current.exists():
+        raise ValueError(f'No verified calendar for year {year}')
+    calendars = [load(current)]
+    previous = Path(directory) / f'nasdaq-{year - 1}.json'
+    if previous.exists():
+        calendars.insert(0, load(previous))
+    for item, expected in zip(calendars, range(year - len(calendars) + 1, year + 1)):
+        if item.get('year') != expected:
+            raise ValueError(f'Calendar file for {expected} declares year {item.get("year")}')
+    return merge_calendars(calendars)
+
+
 def session_for(day, calendar):
-    if day.year != calendar['year']:
+    if day.year not in calendar_years(calendar):
         raise ValueError(f'No verified calendar for year {day.year}')
     key = day.isoformat()
     if day.weekday() >= 5 or key in calendar['closed_dates']:

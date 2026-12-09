@@ -6,8 +6,10 @@ import csv
 import re
 import tempfile
 from pathlib import Path
+from datetime import datetime, timezone
 
 from trading_team.agents import timestamp
+from trading_team.tradingview import calendar_for
 from trading_team.market_scanner import confirm_history
 from scanner.news_handoff import queue_ranking
 
@@ -92,7 +94,7 @@ def main():
     args = parser.parse_args()
     histories = json.loads(args.histories.read_text(encoding='utf-8-sig'))['captures'] if args.histories else ()
     policy = json.loads((ROOT / 'scanner/policy-v1.json').read_text(encoding='utf-8-sig'))
-    calendar = json.loads((ROOT / 'data/calendars/nasdaq-2026.json').read_text(encoding='utf-8-sig'))
+    calendar = calendar_for(datetime.now(timezone.utc))
     common = listed_common_symbols(args.listing_directory) if args.listing_directory else None
     result = build(json.loads(args.source.read_text(encoding='utf-8-sig')), histories, policy, calendar, common)
     if not result['rows']:

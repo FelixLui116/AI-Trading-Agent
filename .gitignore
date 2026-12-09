@@ -34,3 +34,6 @@ sites/*/dist/news-handoff-data.js
 sites/*/dist/server/
 sites/*/dist/reports/
 sites/*/dist/.openai/
+# Local scheduled-run logs and state
+logs/
+state/

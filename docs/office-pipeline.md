@@ -22,7 +22,7 @@
 - 同上 -m scanner.research_cycle social-pending：只輸出本批未交齊的十股社群任務；空陣列就結束。
 - 同上 -m scanner.research_cycle refresh：更新主管研究進度，不抓資料。
 
-採 Europe/London，依 data/calendars/nasdaq-當年.json 核對交易日，缺已核對日曆時保留原成果並回報缺口，休市略過。依原擷取與交易日核對任務新鮮度；本批較舊時須標記，不能冒充當日即時訊號。
+採 Europe/London，依 data/calendars/nasdaq-當年.json 核對交易日，缺已核對日曆時保留原成果並回報缺口，休市略過。排程以紐約時間判定年份，並同時載入上一年度日曆（如有），讓 1 月初可回看上年 12 月最後交易日；當年檔案缺失時仍直接報錯，不推算年份。2027 日曆暫依 NYSE 官方公告（2025-12-23），Nasdaq 公布後須再核對（nasdaq_official_verified=false）。依原擷取與交易日核對任務新鮮度；本批較舊時須標記，不能冒充當日即時訊號。
 
 ## 阿聞證據
 
