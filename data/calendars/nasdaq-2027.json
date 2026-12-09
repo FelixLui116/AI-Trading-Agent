@@ -1,0 +1,15 @@
+{
+  "schema": "exchange-calendar-v1",
+  "exchange": "NASDAQ",
+  "year": 2027,
+  "timezone": "America/New_York",
+  "regular_open": "09:30",
+  "regular_close": "16:00",
+  "closed_dates": ["2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"],
+  "early_closes": {"2027-11-26": "13:00"},
+  "verified_on": "2026-12-09",
+  "sources": ["https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx"],
+  "source_status": "NYSE Group official announcement dated 2025-12-23 (U.S. equity holidays and early closes). Nasdaq had not published its 2027 schedule on nasdaqtrader.com or nasdaq.com when checked on 2026-12-09; re-verify against https://nasdaqtrader.com/Trader.aspx?id=Calendar once published. Use approved by user on 2026-12-09.",
+  "nasdaq_official_verified": false,
+  "limitation": "Published scheduled sessions only; unscheduled closures and instrument halts require separate verification. Other years must not be inferred. Christmas 2027 falls on Saturday and is observed Friday 2027-12-24, so there is no Christmas Eve early close; 2027-12-31 is a regular session."
+}
