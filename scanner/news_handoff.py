@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 from trading_team.agents import timestamp
 
+from .news_analysis import is_placeholder, normalize_analysis, pending_note
 from .sync_office_news import atomic_write
 from .sync_office_scan import DIST, ROOT, relative_link
 
@@ -46,7 +47,8 @@ def queue_scanner(scanner):
             'policy_sha256': scanner['policy_sha256'], 'source_scan_id': scanner['scan_id'],
             'research_scope_sha256': scanner['research_scope_sha256'], 'batch_id': batch,
             'scan_as_of': scanner['captured_at'], 'symbols': symbols, 'status': 'PENDING',
-            'records': {s: {'status': 'PENDING', 'sources': [], 'risk_note': '尚未查核，非中性結論'} for s in symbols},
+            'records': {s: {'status': 'PENDING', 'sources': [],
+                            'risk_note': pending_note(s, batch, scanner['captured_at'])} for s in symbols},
             'news_authority': 'reference_and_material_risk_notification_only', 'order_authorized': False})
     refresh_office()
     return load(path)
@@ -83,6 +85,8 @@ def refresh_office():
 
 
 def validate_coverage(batch, coverage, complete=False):
+    if is_placeholder(coverage.get('batch_id')) or is_placeholder(coverage.get('source_scan_id')):
+        raise ValueError('Coverage still has placeholder batch IDs; create it with --template from the active batch')
     if (coverage.get('schema') != 'news-coverage-v1' or coverage.get('batch_id') != batch['batch_id']
             or coverage.get('source_scan_id') != batch['source_scan_id']
             or set(coverage.get('records', {})) != set(batch['symbols'])):
@@ -105,13 +109,74 @@ def validate_coverage(batch, coverage, complete=False):
     return coverage['records']
 
 
+def validate_news(batch, coverage, complete=False):
+    """Batch checks plus per-stock news analysis (what/why/direction/when, sources and times)."""
+    records = validate_coverage(batch, coverage, complete)
+    errors, result = [], {}
+    for symbol in batch['symbols']:
+        record = dict(records[symbol])
+        try:
+            record['analysis'] = normalize_analysis(symbol, record)
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        if record['analysis'].get('gap'):
+            record['gap'] = record['analysis']['gap']
+        result[symbol] = record
+    if errors:
+        raise ValueError('；'.join(errors))
+    return result
+
+
+def check_records(coverage):
+    """Dry run for researchers: list each stock's problems without saving or needing the local pipeline."""
+    problems = {}
+    for symbol, record in (coverage.get('records') or {}).items():
+        try:
+            normalize_analysis(symbol, record)
+            if record.get('status') not in ('CHECKED', 'GAP'):
+                raise ValueError(f'{symbol}：狀態須為 CHECKED 或 GAP')
+        except ValueError as exc:
+            problems[symbol] = str(exc)
+    if is_placeholder(coverage.get('batch_id')) or is_placeholder(coverage.get('source_scan_id')):
+        problems['_batch'] = 'batch_id／source_scan_id 仍是佔位符；保存前須用 --template 取得本批 ID'
+    return problems
+
+
+def template(batch):
+    """Coverage skeleton bound to the active batch so researchers never hand-type batch IDs."""
+    return {'schema': 'news-coverage-v1', 'batch_id': batch['batch_id'], 'source_scan_id': batch['source_scan_id'],
+            'scan_as_of': batch['scan_as_of'], 'quote_dates': batch.get('quote_dates'),
+            'records': {s: {'status': 'GAP', 'checked_at': None, 'risk_note': '', 'sources': [],
+                            'analysis': {'headline': '', 'what_happened': '', 'why_it_matters': '',
+                                         'direction': 'UNCLEAR', 'direction_basis': '', 'next_watch': '',
+                                         'event_at': None, 'watch_from': None, 'sources': []},
+                            'gap': {'missing': '', 'affects': '', 'attempted': []}}
+                        for s in batch['symbols']}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--complete', metavar='BATCH_ID')
     parser.add_argument('--progress', metavar='BATCH_ID')
     parser.add_argument('--report', type=Path)
     parser.add_argument('--coverage', type=Path)
+    parser.add_argument('--template', type=Path, help='Write a coverage skeleton for the active batch')
+    parser.add_argument('--check', type=Path, help='Validate a coverage file without saving')
     args = parser.parse_args()
+    if args.check:
+        problems = check_records(load(args.check))
+        print(json.dumps({'ok': not problems, 'problems': problems}, ensure_ascii=False, indent=2))
+        raise SystemExit(1 if problems else 0)
+    if args.template:
+        batches = pending_batches()
+        if len(batches) != 1:
+            parser.error('No single active news batch to template')
+        if args.template.exists():
+            parser.error('Template path already exists; choose a new file')
+        atomic_write(args.template, json.dumps(template(batches[0]), ensure_ascii=False, indent=2))
+        print(json.dumps({'template': str(args.template), 'batch_id': batches[0]['batch_id']}))
+        return
     if not args.complete and not args.progress:
         print(json.dumps(pending_batches(), ensure_ascii=True))
         return
@@ -131,7 +196,7 @@ def main():
         parser.error('Coverage must be a saved JSON file directly inside reports/')
     queued = load(batch)
     try:
-        records = validate_coverage(queued, load(coverage_path), complete=bool(args.complete))
+        records = validate_news(queued, load(coverage_path), complete=bool(args.complete))
     except (KeyError, ValueError) as exc:
         parser.error(str(exc))
     done = QUEUE / f'{batch_id}.done.json'

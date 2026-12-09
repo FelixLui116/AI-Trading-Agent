@@ -7,7 +7,7 @@ def number(value):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) else None
 
 
-def links(sources):
+def links(sources, keep=False):
     result = []
     for source in sources or []:
         if not isinstance(source, dict):
@@ -15,8 +15,54 @@ def links(sources):
         url = source.get('url', '')
         parsed = urlparse(url)
         if parsed.scheme == 'https' and parsed.hostname and not parsed.username and not parsed.password and url not in {s['url'] for s in result}:
-            result.append({'name': str(source.get('name') or source.get('source') or '原始來源'), 'url': url})
+            item = {'name': str(source.get('name') or source.get('source') or '原始來源'), 'url': url}
+            if keep:
+                item.update({k: source[k] for k in ('kind', 'access', 'kind_label', 'access_label',
+                                                    'published_at', 'retrieved_at') if source.get(k)})
+            result.append(item)
     return result[:5]
+
+
+def news_view(news):
+    """阿聞逐股顯示：發生甚麼、為何影響、可能方向（推論）、何時追蹤、時間與來源；缺資料時寫明缺甚麼。"""
+    from scanner.news_analysis import DIRECTIONS, normalize_analysis, source_rank, ACCESS, SOURCE_KINDS
+    status = news.get('status', 'PENDING')
+    try:
+        na = normalize_analysis('本股', news) if status in ('CHECKED', 'GAP') else {}
+    except ValueError:
+        na = {}  # 舊資料不完整：仍顯示可用欄位，不當作已分析
+    raw = news.get('analysis') or {}
+    pick = lambda *keys: next((v for v in (na.get(k) or raw.get(k) for k in keys) if isinstance(v, str) and v.strip()), None)
+    gap = na.get('gap') or news.get('gap')
+    if status == 'PENDING' or not news:
+        fact = news.get('risk_note') or '本批新聞研究未交回：未有公司公告、SEC 文件或財報事件的核查結果，不能排除重大風險。'
+        headline = '本批新聞研究未交回'
+    else:
+        headline = pick('headline') or ('資料缺口：' + gap['missing'] if gap else '已交回，但沒有事件標題')
+        fact = pick('what_happened', 'event_summary') or news.get('risk_note') or '已交回，但沒有事件內容。'
+    why = pick('why_it_matters', 'interpretation')
+    if not why and gap:
+        why = '因缺' + gap['missing'] + '，' + gap['affects'] + '。'
+    direction = na.get('direction') or raw.get('direction')
+    sources = sorted((dict(s) for s in (na.get('sources') or [])), key=source_rank) or [
+        dict(s) for s in links(raw.get('sources') or news.get('sources'))]
+    for s in sources:
+        s['kind_label'] = SOURCE_KINDS.get(s.get('kind'), '')
+        s['access_label'] = ACCESS.get(s.get('access'), '')
+    sources = links(sources, keep=True)
+    return {'status': status, 'headline': headline, 'fact': fact,
+            'interpretation': why or '未有可回查的公司影響分析。',
+            'direction': direction if direction in DIRECTIONS else None,
+            'direction_label': DIRECTIONS.get(direction, '未判斷方向') + '（推論）',
+            'direction_basis': na.get('direction_basis') or raw.get('direction_basis'),
+            'event_date': na.get('event_at') or na.get('event_note') or raw.get('event_date'),
+            'event_note': na.get('event_note'), 'published_at': na.get('published_at'),
+            'retrieved_at': na.get('retrieved_at') or news.get('checked_at'),
+            'watch_from': na.get('watch_from'), 'no_new_event': bool(na.get('no_new_event')),
+            'next_watch': pick('next_watch') or ('補齊：' + gap['missing'] if gap else
+                                                 '取得最近一份公司公告或 SEC 文件正文，核對事件日期與業績／指引影響。'),
+            'gap': gap, 'sources': sources, 'checked_at': na.get('retrieved_at') or news.get('checked_at'),
+            'authority': '只作參考及風險提示，不批准或阻止交易'}
 
 
 def build_readout(quote, chart, news, social):
@@ -73,14 +119,9 @@ def build_readout(quote, chart, news, social):
     social_interpretation = sa.get('interpretation') or ('這些只是個別作者的說法；不能判斷市場整體偏多或偏空。' if summaries else '沒有可用內容，不判定零討論或市場冷淡。')
     if not social.get('verified_sample_count'):
         social_interpretation += ' 原帖時間未核實，不能判斷是否屬本輪新增熱度。'
-    news_readout = {'headline': na.get('headline') or '尚未取得可解讀的公告正文',
-                    'event_date': na.get('event_date'),
-                    'fact': na.get('event_summary') or news.get('risk_note', '本股新聞尚未交回。'),
-                    'interpretation': na.get('interpretation') or '目前只查到索引或查閱結果，不能據此解釋股價變動。',
-                    'next_watch': na.get('next_watch') or '取得最近一份公司公告正文，核對事件日期與業績／指引影響。',
-                    'sources': links(na.get('sources') or news.get('sources')), 'checked_at': na.get('checked_at') or news.get('checked_at')}
-    if news.get('status') == 'GAP':
-        limitations.append('新聞尚有未核實範圍；已取得的事件事實與尚未確認的說法分開閱讀。')
+    news_readout = news_view(news)
+    if news_readout.get('gap'):
+        limitations.append('新聞缺口：缺' + news_readout['gap']['missing'] + '；影響：' + news_readout['gap']['affects'])
     return {'version': 'research-readout-v2',
             'data': {'facts': '；'.join(facts) or '本輪尚未有可用行情。', 'interpretation': ''.join(description),
                      'quote_time': quote.get('quote_time'), 'quote_date': quote.get('quote_date'),

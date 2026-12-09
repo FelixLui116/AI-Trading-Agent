@@ -6,9 +6,34 @@
 
 ## 阿聞
 
-news-coverage-v1 每股 record 保留原有所有證據欄位，另加 analysis：headline、event_date、event_summary、interpretation、next_watch、sources（name、HTTPS url）、checked_at（本次實際查閱時區時間）。重要公告必須讀正文，寫明事件內容、對收入／成本／治理／供給／成交條件的可能影響及尚未量化部分。只讀索引不足以完成實質分析；沒有新公告時可重用最近已核的重大背景及原時間，明示舊背景，並核查有無增量。不能把股價同期變動當作因果證據。
+### 執行步驟（2026-12-09 更新）
 
-以既有 --progress／--complete 保存；有新正文不自動代表整體新聞覆蓋已完整，原狀態按完整覆蓋規則維持。每個來源都可回查；新聞與社群矛盾時，分清已核的事實部分和未核條款。
+1. `python -m scanner.news_handoff` 取得本批任務；`python -m scanner.news_handoff --template reports/<新檔>.json` 產生已綁定 batch_id、source_scan_id 及十股（含交易所前綴，如 `NASDAQ:NVDA`）的骨架。不得手填或保留 `__BATCH_ID__` 等佔位符；佔位符會被拒絕。
+2. 逐股研究，來源優先次序：SEC 文件 → 公司投資者關係 → 監管／政府公告 → 可靠新聞；TradingView 新聞只作補充索引。
+3. 保存前 `python -m scanner.news_handoff --check reports/<檔>.json` 檢查（不需本機管線，雲端研究亦可用），會逐股列出問題。
+4. 以既有 `--progress`／`--complete` 保存；程式先驗證同批，再把整理後的 analysis（news-analysis-v2）寫入 news stage，同步到 Dashboard。
+
+### 每股 record
+
+news-coverage-v1 原有欄位不變（status、checked_at、risk_note、sources），analysis 為：
+
+| 欄位 | 內容 |
+|---|---|
+| headline | 描述事件本身，不寫「已完成核查」 |
+| what_happened | 發生甚麼（事實，讀過的正文／摘要） |
+| why_it_matters | 為何影響公司：收入、成本、治理、供給、成交條件等，標明推論及未量化部分 |
+| direction | 可能影響方向（推論）：POSITIVE／NEGATIVE／MIXED／UNCLEAR；direction_basis 寫依據 |
+| next_watch、watch_from | 何時值得追蹤：具體文件、日期或條件 |
+| event_at | 事件日期（YYYY-MM-DD）或含時區時間；未來事件（聽證、解禁）可填 |
+| sources[] | name、HTTPS url、kind（sec_filing／company_ir／regulator／news／tradingview／other）、access（full_text／summary／index）、published_at、retrieved_at（含時區） |
+
+規則：CHECKED 必須有上述內容及可回查來源；發布／取得時間須含時區、不可是未來、取得不可早於發布。窗口內確實沒有新公告時，用 `no_new_event: true` 並列出實際查過的 SEC／IR 來源，不等於沒有風險。
+
+GAP 必須有 `gap`：missing（缺甚麼）、affects（影響哪個結論）、attempted（已嘗試來源）。不接受只寫「待查核」「尚未查核」「待取得」等空泛字眼。
+
+舊格式（event_summary、interpretation、自由文字 event_date）仍可讀入；自由文字事件時間原樣保留為 event_note，方向未填時顯示「方向未明」，不自行補判斷。
+
+新聞只作參考及風險提示，不批准或阻止交易；不能把股價同期變動當作因果證據。有新正文不自動代表整體覆蓋完整；每個來源都可回查；新聞與社群矛盾時，分清已核的事實與未核說法。
 
 ## 米米
 
