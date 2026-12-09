@@ -100,6 +100,7 @@ def publish_local():
     refresh_workflow()
     payload = {'schema': SCHEMA, 'generated_at': now_text(), 'order_authorized': False,
                **{stage: read_stage(stage) for stage in STAGES}}
+    payload['data_status'] = data_status(payload)
     script = 'window.OFFICE_PIPELINE = ' + json.dumps(payload, ensure_ascii=True, allow_nan=False).replace('<', '\\u003c') + ';\n'
     for folder in ('pixel-ai-office', 'pixel-ai-office-site'):
         destination = ROOT / 'sites' / folder / 'dist/office-pipeline-data.js'
@@ -109,6 +110,17 @@ def publish_local():
         temporary.replace(destination)
     write_atomic(STATE / 'outbox.json', payload)
     return payload
+
+
+def data_status(payload, now=None):
+    """Label each stock/role as current, stale or historical from saved batch ids and times."""
+    from scanner.data_freshness import build_data_status
+    now = now or datetime.now(timezone.utc)
+    calendar_path = ROOT / f'data/calendars/nasdaq-{now.year}.json'
+    attempts = {name: load(path) for name in ('scan', 'handoff', 'chart', 'structure')
+                if (path := STATE / f'{name}-last-attempt.json').exists()}
+    stages = {**payload, 'risk': read_stage('risk'), 'decision': read_stage('decision')}
+    return build_data_status(stages, attempts, load(calendar_path) if calendar_path.exists() else None, now)
 
 
 def scan(report_path=None):
