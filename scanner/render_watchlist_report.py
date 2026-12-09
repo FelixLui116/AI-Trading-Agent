@@ -1,4 +1,8 @@
-"""Render a new saved market watchlist without fetching data or granting orders."""
+"""Render a saved legacy TradingView three-channel watchlist without fetching data or granting orders.
+
+The daily ten-stock flow is triggered by the manager schedule (mu-3, 13:30 Europe/London);
+see docs/parallel-research.md. The former 09:00/21:00 scanner schedule is disabled.
+"""
 import argparse
 import copy
 import html
@@ -105,8 +109,11 @@ def enrich(report, histories, raw, calendar, previous=None, supplemental=None, s
     report['observation_horizon'] = '未來數個交易日'
     report['source_time_status'] = '逐筆篩選器行情生成時間及確切延遲未提供；資料取得時間不等於報價時間。'
     report['latest_hourly_note'] = '完整小時線末根及新鮮度依各候選實際擷取時間核對；詳見報告。'
-    report['scheduler'] = {'automation_id': 'automation-2', 'status': scheduler_status, 'timezone': 'Europe/London', 'hours': ['09:00', '21:00'],
-                           'note': '外部 Codex 排程；基礎 schedule_enabled=false 僅表示本機 CLI 不負責排程。'}
+    report['scheduler'] = {'automation_id': 'mu-3', 'status': scheduler_status, 'timezone': 'Europe/London', 'hours': ['13:30'],
+                           'trading_calendar': 'US market holidays skipped',
+                           'superseded': {'automation_id': 'automation-2', 'hours': ['09:00', '21:00'], 'status': 'DISABLED_2026-11-24'},
+                           'note': '外部 Codex 主管排程統一觸發小森及固定十股研究；狀態由執行者以 --scheduler-status 傳入，本程式不核實。'
+                                   '基礎 schedule_enabled=false 僅表示本機 CLI 不負責排程。本報告為舊 TradingView 三通道掃描，不是目前每日十股流程的股票範圍。'}
     report['supplemental_evidence'] = supplemental
     report['supplemental_issues'] = collect_supplemental(supplemental) if supplemental is not None else ['本次未取得額外來源核對；不得據此補造行情或缺線。']
     if supplemental and supplemental.get('failures') and all(x.get('response',{}).get('success') is True for x in supplemental.get('requests',[])):
@@ -250,7 +257,7 @@ def render(report, stem, raw_name, history_name, supplement_name):
 <section><h2>本次候選與資料狀態</h2><p>{E(names)}</p><p class="meta">表內價格為初篩快照，逐筆報價時間未提供；各候選的完整日線／小時線價格與時刻另列。日相對量不是過去20交易日相同小時時段量比。</p><div class="scroll"><table><thead><tr><th>交易所：代號</th><th>初篩價格／日變動</th><th>日相對量</th><th>完整小時同時段量比</th><th>小時波幅倍數</th><th>小時動能分類</th><th>狀態／日線背景</th></tr></thead><tbody>{''.join(board)}</tbody></table></div><p>{c['not_reviewed']:,} 隻未做歷史覆核；未覆核不等於不符合。</p></section>
 <section><h2>候選覆核：事實、推論與下一步</h2>{''.join(cards)}</section>
 <section><h2>三通道覆蓋與去重核對</h2><div class="scroll"><table><thead><tr><th>通道</th><th>批次</th><th>含重複筆數</th><th>通道去重</th><th>覆蓋狀態</th><th>忽略條件／無效數</th></tr></thead><tbody>{''.join(coverage)}</tbody></table></div><p>共回傳 {audit['returned_rows_before_local_validation']:,} 筆，去重後 {c['unique_observations']:,} 個標的；邊界及跨通道重複不重複計候選。來源失敗批次 {audit['failed_pages']}，partial 批次 {audit['partial_pages']}；本地剔除紀錄 {E(report.get('local_rejections',{}))}。</p><p>{'各通道已讀至末批且本地校驗通過。' if report['all_discovery_channels_retrieved'] else '本次覆蓋未完成，不能稱為全市場結論。'}範圍為 TradingView america 的 stock 市場、正回報成交量，包含 OTC；未獨立核對交易所全上市名冊。分批期間行情可跨游標邊界，並非某一瞬間的原子市場快照，也不是全市場逐根小時異動掃描。各通道首批 totalCount 可能與最終通道去重數不同，不能將它們相減當作漏抓數量。</p>{comparison}</section>
-<section><h2>方法、資料時間與缺口</h2><p>原始初篩：日相對量 ≥1.5× 或日漲跌達 ±3%，取聯集保留通道原因。只有優先六隻才使用 NASDAQ／NYSE／AMEX、股價至少 US$5、回報日量至少50萬股。沒有將優先條件當作原始市場排除條件。</p><p>小時放量＝最新完整小時／過去20交易日相同時段均量 ≥1.5×。異常波幅＝最新高低差／前20根完整小時高低差平均 ≥2×；這不是 ATR。動能檢查 RSI14 多方50–70／空方30–50、MACD與訊號線、柱值相對前根、DMA(10,50)與10期參考線及零軸、價格與SMA50。至少250根暖機與前根完整指標。</p><p>已剔除未完成線、收市不足一小時尾段及開頭不完整交易日，並核對已保存日曆的預期交易日與最新完成根。來源權限、具體延遲與綜合成交量覆蓋仍未驗證；歷史取得時間不代表該歷史價格當時可用的時間。價格為來源分拆調整資料；不推定股息調整或量調整。</p><p>補充來源／工具狀態：</p><ul>{issues or '<li>未記錄額外來源失敗；仍不能推定逐筆報價時間及延遲已驗證。</li>'}</ul><ul>{identities}</ul><p>外部小森排程{scheduler_note}，設定時刻為每日 Europe/London 09:00／21:00；基礎 JSON 的 schedule_enabled=false 表示本機 CLI 不負責排程，實際排程狀態另存 scheduler。</p><p>報告資料皆來自本次重新取得並保存的行情；前次名單僅作比較。沒有修改規則、政策、帳戶、風險或 MU 策略範圍，沒有批准或執行交易。像素辦公室角色動作為示範，與此次市場擷取事件不同。</p><p class="foot">{source_links} · <a href="https://nasdaqtrader.com/Trader.aspx?id=Calendar">交易日曆來源</a></p></section></main></html>'''
+<section><h2>方法、資料時間與缺口</h2><p>原始初篩：日相對量 ≥1.5× 或日漲跌達 ±3%，取聯集保留通道原因。只有優先六隻才使用 NASDAQ／NYSE／AMEX、股價至少 US$5、回報日量至少50萬股。沒有將優先條件當作原始市場排除條件。</p><p>小時放量＝最新完整小時／過去20交易日相同時段均量 ≥1.5×。異常波幅＝最新高低差／前20根完整小時高低差平均 ≥2×；這不是 ATR。動能檢查 RSI14 多方50–70／空方30–50、MACD與訊號線、柱值相對前根、DMA(10,50)與10期參考線及零軸、價格與SMA50。至少250根暖機與前根完整指標。</p><p>已剔除未完成線、收市不足一小時尾段及開頭不完整交易日，並核對已保存日曆的預期交易日與最新完成根。來源權限、具體延遲與綜合成交量覆蓋仍未驗證；歷史取得時間不代表該歷史價格當時可用的時間。價格為來源分拆調整資料；不推定股息調整或量調整。</p><p>補充來源／工具狀態：</p><ul>{issues or '<li>未記錄額外來源失敗；仍不能推定逐筆報價時間及延遲已驗證。</li>'}</ul><ul>{identities}</ul><p>每日正式流程由外部主管排程 mu-3 於 Europe/London 13:30 統一觸發（休市略過），排程狀態：{scheduler_note}。小森原獨立排程（每日 09:00／21:00）已於 2026-11-24 停用。本頁屬舊 TradingView 三通道掃描（包含 OTC），不是目前每日十股流程的範圍；基礎 JSON 的 schedule_enabled=false 表示本機 CLI 不負責排程，實際排程狀態另存 scheduler。</p><p>報告資料皆來自本次重新取得並保存的行情；前次名單僅作比較。沒有修改規則、政策、帳戶、風險或 MU 策略範圍，沒有批准或執行交易。像素辦公室角色動作為示範，與此次市場擷取事件不同。</p><p class="foot">{source_links} · <a href="https://nasdaqtrader.com/Trader.aspx?id=Calendar">交易日曆來源</a></p></section></main></html>'''
 
 
 def main():
